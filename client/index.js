@@ -1,10 +1,10 @@
 /* Plain JS: React is supplied by the DSH module loader; no bundled second React. */
 window.__ModuleLoader__.load({
-  id: 'dsh-grill-first',
+  id: 'dsh-grill-first-plus',
   factory(require) {
     const React = require('react')
     const { createElement: h, useState, useEffect, useRef } = React
-    const channel = '/dsh-grill-first-settings'
+    const channel = '/dsh-grill-first-plus-settings'
     // 所有选择器只作用于此设置页；颜色跟随宿主继承色，不假定私有主题 token。
     const styles = `
       .gf-settings { --gf-line: var(--dsw-alias-border-l1, color-mix(in srgb, currentColor 13%, transparent)); --gf-soft: var(--dsw-alias-bg-layer-1, color-mix(in srgb, currentColor 4%, transparent)); --gf-muted: var(--dsw-alias-label-secondary, color-mix(in srgb, currentColor 62%, transparent)); width:100%; max-width:880px; margin:0 auto; padding:24px 20px 48px; color:inherit; font-size:14px; line-height:1.6; }

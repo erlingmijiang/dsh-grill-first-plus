@@ -1,5 +1,5 @@
 /**
- * dsh-grill-first 插件入口：装配两个工具 + 协议提示段 + 需求门禁。
+ * dsh-grill-first-plus 插件入口：装配两个工具 + 协议提示段 + 需求门禁。
  *
  * 生命周期：DSH 加载插件时调用一次 {@link apply}；`ctx.effect` 内注册的东西
  * 在插件卸载/配置变更重挂载时自动清理。
@@ -19,7 +19,7 @@ import type { GrillAgent, GrillContext, ToolsService, ToolDefinition, UserQuesti
 import { resolveWorkspaceRoot } from './workspace.js'
 
 /** 插件名。 */
-export const name = 'dsh-grill-first'
+export const name = 'dsh-grill-first-plus'
 
 /** 硬依赖：工具注册服务（缺失则插件不挂载）。 */
 export const inject = ['tools']
@@ -50,7 +50,7 @@ function installProtocolSection(ctx: GrillContext, config: GrillConfig): void {
           interpolate: false,
           text,
         }),
-      'dsh-grill-first: protocol section',
+      'dsh-grill-first-plus: protocol section',
     )
   })
 }
@@ -125,7 +125,7 @@ export function apply(ctx: GrillContext, rawConfig: unknown): void {
       gates.clear()
       sessions.clear()
     }
-  }, 'dsh-grill-first: tools')
+  }, 'dsh-grill-first-plus: tools')
 
   // 总开关关闭时既不加协议段，也不挂门禁（R4：Config 可整体关闭，零打扰）。
   if (!config.enabled) {

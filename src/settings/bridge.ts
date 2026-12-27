@@ -2,7 +2,7 @@ import type { GrillContext } from '../types.js'
 import { listPreferences, mutatePreference, type PreferenceMutation } from '../memory/store.js'
 import { stat } from 'node:fs/promises'
 
-export const SETTINGS_CHANNEL = '/dsh-grill-first-settings'
+export const SETTINGS_CHANNEL = '/dsh-grill-first-plus-settings'
 /** Existing Connection RPC extension; this channel is never registered as an LLM tool. */
 export interface BrowserPeer { principal: { kind: string }; signal?: AbortSignal }
 export type RpcResult = { ok: true; value: unknown } | { ok: false; error: { code: string; message: string; details: object } }
@@ -176,6 +176,6 @@ export function installSettingsBridge(ctx: GrillContext, options: SettingsBridge
     if (!settings) throw new Error('普通配置适配器未提供')
     const workspaces = scoped.get('workspaceRegistry') as WorkspaceRegistry
     const handler = createSettingsHandler(connection, settings, workspaces, options)
-    scoped.effect(() => connection.rpc.handle(SETTINGS_CHANNEL, handler), 'grill-first: settings owner RPC')
+    scoped.effect(() => connection.rpc.handle(SETTINGS_CHANNEL, handler), 'grill-first-plus: settings owner RPC')
   })
 }

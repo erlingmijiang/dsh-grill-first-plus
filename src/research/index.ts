@@ -94,7 +94,7 @@ export async function researchGitHub(options: ResearchOptions, dependencies: Res
     })
     try {
       const operation = async () => {
-        const response = await fetcher(url, { method: 'GET', redirect: 'error', signal: controller.signal, headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'dsh-grill-first-research' } })
+        const response = await fetcher(url, { method: 'GET', redirect: 'error', signal: controller.signal, headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'dsh-grill-first-plus-research' } })
         if (!response.ok) {
           void response.body?.cancel().catch(() => {})
           if (response.status === 429 || (response.status === 403 && (response.headers.get('x-ratelimit-remaining') === '0' || response.headers.has('retry-after')))) throw new RequestFailure('rate-limit', response.status, response.headers.get('retry-after')?.slice(0, 100))

@@ -1,5 +1,17 @@
 node_modules/
-# 注意：dist/ 故意提交进仓库——这样 `dsh plugin add github:InoriMutsumi/dsh-grill-first`
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+github-key
+npm-key.txt
+id_rsa
+id_ed25519
+config.json
+# 注意：dist/ 故意提交进仓库——这样 `dsh plugin add github:erlingmijiang/dsh-grill-first-plus`
 # 这种从 git 安装的方式不需要额外构建步骤也能直接用。
 _ref/
 测试记录.md

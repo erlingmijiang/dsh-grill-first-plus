@@ -32,8 +32,8 @@ jobs:
             exit 0
           fi
           version="$(node -p "require('./package.json').version")"
-          if npm view "dsh-grill-first@$version" version >/dev/null 2>&1; then
-            echo "dsh-grill-first@$version 已存在于 npm，跳过发布"
+          if npm view "dsh-grill-first-plus@$version" version >/dev/null 2>&1; then
+            echo "dsh-grill-first-plus@$version 已存在于 npm，跳过发布"
             exit 0
           fi
           npm publish --access public

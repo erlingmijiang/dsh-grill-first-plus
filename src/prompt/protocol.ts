@@ -1,6 +1,6 @@
 import type { Intensity } from '../config.js'
 
-export const PROTOCOL_SECTION_NAME = 'dsh-grill-first:protocol'
+export const PROTOCOL_SECTION_NAME = 'dsh-grill-first-plus:protocol'
 export const PROTOCOL_SECTION_ORDER = 60
 export const PROTOCOL_CHAR_LIMIT = 900
 

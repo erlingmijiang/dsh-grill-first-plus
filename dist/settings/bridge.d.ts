@@ -1,6 +1,6 @@
 import type { GrillContext } from '../types.js';
 import { type PreferenceMutation } from '../memory/store.js';
-export declare const SETTINGS_CHANNEL = "/dsh-grill-first-settings";
+export declare const SETTINGS_CHANNEL = "/dsh-grill-first-plus-settings";
 /** Existing Connection RPC extension; this channel is never registered as an LLM tool. */
 export interface BrowserPeer {
     principal: {

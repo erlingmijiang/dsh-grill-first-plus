@@ -1,5 +1,5 @@
 /**
- * dsh-grill-first 插件入口：装配两个工具 + 协议提示段 + 需求门禁。
+ * dsh-grill-first-plus 插件入口：装配两个工具 + 协议提示段 + 需求门禁。
  *
  * 生命周期：DSH 加载插件时调用一次 {@link apply}；`ctx.effect` 内注册的东西
  * 在插件卸载/配置变更重挂载时自动清理。
@@ -17,7 +17,7 @@ import { installSettingsBridge } from './settings/bridge.js';
 import { createConfigurationSettings } from './settings/configuration.js';
 import { resolveWorkspaceRoot } from './workspace.js';
 /** 插件名。 */
-export const name = 'dsh-grill-first';
+export const name = 'dsh-grill-first-plus';
 /** 硬依赖：工具注册服务（缺失则插件不挂载）。 */
 export const inject = ['tools'];
 /** 设置界面用的配置 schema（7 个配置项）。 */
@@ -42,7 +42,7 @@ function installProtocolSection(ctx, config) {
             order: PROTOCOL_SECTION_ORDER,
             interpolate: false,
             text,
-        }), 'dsh-grill-first: protocol section');
+        }), 'dsh-grill-first-plus: protocol section');
     });
 }
 /**
@@ -110,7 +110,7 @@ export function apply(ctx, rawConfig) {
             gates.clear();
             sessions.clear();
         };
-    }, 'dsh-grill-first: tools');
+    }, 'dsh-grill-first-plus: tools');
     // 总开关关闭时既不加协议段，也不挂门禁（R4：Config 可整体关闭，零打扰）。
     if (!config.enabled) {
         ctx.logger?.info?.('[grill-first] 插件已停用（enabled=false），不注入协议段、不挂门禁。');

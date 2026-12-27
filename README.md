@@ -1,12 +1,14 @@
+[以下内容由deepseek harness编写]
+
 # dsh-grill-first-plus
 
 > DSH（DeepSeek Harness）插件：先把模糊任务聊清楚，再确认需求并开工。
 
-> **维护声明**：原项目 [InoriMutsumi/dsh-grill-first](https://github.com/InoriMutsumi/dsh-grill-first) 长时间未维护，未能跟上 DSH 0.3/0.4 的接口变化；升级后插件无法正常使用，因此本仓库由 `erlingmijiang` 接手维护，并更名为 `dsh-grill-first-plus`。为兼容现有 profile，插件包名、插件 ID、工具名（`grill_start` / `grill_confirm` / `grill_research`）与配置键仍保持 `dsh-grill-first` / `grill_*` 不变。
+> **维护声明**：原项目 [InoriMutsumi/dsh-grill-first](https://github.com/InoriMutsumi/dsh-grill-first) 长时间未维护，未能跟上 DSH 0.3/0.4 的接口变化；升级后插件无法正常使用，因此本仓库由 `erlingmijiang` 接手维护，并更名为 `dsh-grill-first-plus`。本维护版的 npm 包名、插件包名与插件 ID 均为 `dsh-grill-first-plus`；工具名（`grill_start` / `grill_confirm` / `grill_research`）与配置项键名保持不变，原有记忆数据路径仍为 `~/.dsh/grill-first` 与工作区 `.dsh/grill-first`。
 
 [English](./README.en.md) · [配置项](#配置项) · [两层记忆](#两层记忆)
 
-本文描述接管维护版 1.0.4，适配 DSH `0.4.0-rc.1`，并保留对 `0.3.0-rc.2` 之后 0.3.x 的兼容。原 npm 包 `dsh-grill-first` 是原作者旧发布，不包含本维护分支的修复；安装方式见[安装](#安装)。自动化验证范围见[开发与验证](#开发与验证)。
+本文描述接管维护版 1.0.4，适配 DSH `0.4.0-rc.1`，并保留对 `0.3.0-rc.2` 之后 0.3.x 的兼容。本维护版以 `dsh-grill-first-plus` 发布到 npm；原 npm 包 `dsh-grill-first` 是原作者旧发布，不包含本维护分支的修复；安装方式见[安装](#安装)。自动化验证范围见[开发与验证](#开发与验证)。
 
 ## 使用流程
 
@@ -51,15 +53,32 @@
 
 ## 安装
 
-推荐从本维护仓库安装，或使用本地检出链接：
+<!-- dsh-plugin-upload:install:start -->
+
+从 npm 下载：
 
 ```bash
-dsh plugin --profile <你的-profile> add github:erlingmijiang/dsh-grill-first-plus
-# 本地开发：将 link 指向检出目录
-dsh plugin --profile <你的-profile> add link:/绝对路径/dsh-grill-first
+npm install dsh-grill-first-plus
 ```
 
-安装后插件包名仍为 `dsh-grill-first`，profile 的 bundles 与 `cordis.patch.yml` 条目无需改名。原 npm 上的 `dsh-grill-first` 是原作者旧发布，默认不包含本维护分支的 DSH 新版本适配。以安装结果中的应用状态为准；仓库源码修改不等于运行中的安装副本已更新。
+在 DSH 中安装并启用（DSH 会通过 npm registry / pnpm 把包装进当前 profile）：
+
+```bash
+plugin_manager install_bundle target="dsh-grill-first-plus"
+plugin_manager set_plugin target="include:dsh-grill-first-plus" enabled=true
+```
+
+要求 DSH `^0.3.0-rc.2 || ^0.4.0-rc.1`（`engines.dsh`）。
+
+安装后如界面未刷新，重开 DSH 窗口或刷新页面。
+
+npm 页面：<https://www.npmjs.com/package/dsh-grill-first-plus>
+
+<!-- dsh-plugin-upload:install:end -->
+
+> 原 npm 包 `dsh-grill-first` 是原作者旧发布，与本维护版 `dsh-grill-first-plus` 互不覆盖。已有 profile 若安装过旧 `dsh-grill-first`，请先卸载旧条目，再以新包名重装，并把原 `cordis.patch.yml` 中的 `gateMode` 等配置迁移到新条目；原有记忆数据路径不变。
+>
+> 本地开发或直接从仓库安装：`dsh plugin --profile <你的-profile> add github:erlingmijiang/dsh-grill-first-plus`，或使用 `link:` 指向本地 `dsh-grill-first-plus` 目录。
 
 ## 配置项
 
@@ -81,8 +100,8 @@ V1 提供独立的 **DSH 设置 → 需求澄清** 页面，共 10 项配置，�
 页面可编辑全部配置，跳过词每行一个。也可在 profile 的 `cordis.patch.yml` 中按插件条目配置；只提供需要覆盖的项：
 
 ```yaml
-- id: dsh-grill-first
-  name: dsh-grill-first
+- id: dsh-grill-first-plus
+  name: dsh-grill-first-plus
   config:
     gateMode: strict
     maxRounds: 3

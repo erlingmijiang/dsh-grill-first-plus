@@ -5,7 +5,7 @@
  * 本地文件依赖换内容时必须换路径（本机实测踩过 `ambiguous-install`），所以装完必须比对。
  *
  * 用法：node scripts/verify-installed.mjs [已安装目录]
- *   默认：C:\Users\Administrator\.dsh\profiles\desktop\node_modules\dsh-grill-first
+ *   默认：C:\Users\Administrator\.dsh\profiles\desktop\node_modules\dsh-grill-first-plus
  */
 import { createHash } from 'node:crypto'
 import { readdir, readFile, stat } from 'node:fs/promises'
@@ -14,7 +14,7 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 
 const LOCAL = path.resolve(import.meta.dirname, '..')
-const INSTALLED = process.argv[2] ?? 'C:\\Users\\Administrator\\.dsh\\profiles\\desktop\\node_modules\\dsh-grill-first'
+const INSTALLED = process.argv[2] ?? 'C:\\Users\\Administrator\\.dsh\\profiles\\desktop\\node_modules\\dsh-grill-first-plus'
 
 let failed = 0
 const check = (label, ok, detail = '') => {
@@ -66,7 +66,7 @@ check('main 指向的文件存在', existsSync(mainFile), pkg.main)
 const patchFile = path.join(INSTALLED, pkg.dsh?.bundle?.patch ?? '')
 check('bundle patch 文件存在', existsSync(patchFile), pkg.dsh?.bundle?.patch)
 const patchBody = await readFile(patchFile, 'utf8')
-check('patch 里声明了正确的插件 id/name', patchBody.includes('dsh-grill-first'))
+check('patch 里声明了正确的插件 id/name', patchBody.includes('dsh-grill-first-plus'))
 
 // 2) dist 与本地构建产物逐文件比对（内容必须一致）
 const localDist = await walk(path.join(LOCAL, 'dist'))

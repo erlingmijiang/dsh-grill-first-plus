@@ -1,7 +1,7 @@
 import { Config } from './configSchema.js';
 import type { GrillContext } from './types.js';
 /** 插件名。 */
-export declare const name = "dsh-grill-first";
+export declare const name = "dsh-grill-first-plus";
 /** 硬依赖：工具注册服务（缺失则插件不挂载）。 */
 export declare const inject: string[];
 /** 设置界面用的配置 schema（7 个配置项）。 */

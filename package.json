@@ -1,9 +1,26 @@
 {
-  "name": "dsh-grill-first",
+  "name": "dsh-grill-first-plus",
   "version": "1.0.4",
-  "description": "DSH 插件：开工前刨根问底——把模糊需求问成明确需求，用户确认后才放行主任务（原项目长期未维护，本仓库由 erlingmijiang 接手维护）",
+  "description": "DSH 插件：开工前刨根问底——把模糊需求问成明确需求，用户确认后才放行主任务（接手维护版 dsh-grill-first-plus；原项目长期未维护）",
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "main": "dist/index.js",
   "icon": "./icon.png",
-  "author": "InoriMutsumi",
+  "author": "erlingmijiang",
+  "keywords": [
+    "dsh",
+    "dsh-plugins",
+    "deepseek-harness",
+    "deepseek-harness-plugin",
+    "dsh-plugin",
+    "需求澄清",
+    "需求确认",
+    "grill",
+    "clarification",
+    "grill-first-plus",
+    "gate",
+    "需求门禁"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/erlingmijiang/dsh-grill-first-plus.git"
@@ -12,9 +29,9 @@
   "bugs": {
     "url": "https://github.com/erlingmijiang/dsh-grill-first-plus/issues"
   },
-  "type": "module",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -39,25 +56,6 @@
     "node": ">=20",
     "dsh": "^0.3.0-rc.2 || ^0.4.0-rc.1"
   },
-  "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "npm run build && vitest run",
-    "prepack": "npm run build"
-  },
-  "keywords": [
-    "dsh-plugin",
-    "dsh",
-    "deepseek-harness",
-    "需求澄清",
-    "需求确认",
-    "grill",
-    "clarification"
-  ],
-  "license": "SEE LICENSE IN LICENSE",
-  "peerDependencies": {
-    "@deepseek-ai/schemastery": "^3.18.1"
-  },
   "dsh": {
     "client": {
       "platform": "web",
@@ -69,6 +67,19 @@
     "bundle": {
       "patch": "./cordis.patch.yml"
     }
+  },
+  "contributors": [
+    "InoriMutsumi"
+  ],
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && vitest run",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": "^3.18.1"
   },
   "devDependencies": {
     "@deepseek-ai/schemastery": "~3.20.0",

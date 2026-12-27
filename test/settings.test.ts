@@ -30,8 +30,8 @@ describe('settings owner bridge', () => {
     services.webServer = {}
     const ctx = { get: (key: string) => services[key], inject: (_keys: string[], fn: any) => fn(ctx), effect: (fn: any) => fn(), extend: (props: any) => { expect(props.webServer).toBe(services.webServer); return {connection: services.connection} } }
     apply(ctx as unknown as GrillContext, { enabled: false })
-    expect(route?.channel).toBe('/dsh-grill-first-settings')
-    entries = [{id: 'runtime-entry', options: {id: 'entry:test', name: 'dsh-grill-first'}}]
+    expect(route?.channel).toBe('/dsh-grill-first-plus-settings')
+    entries = [{id: 'runtime-entry', options: {id: 'entry:test', name: 'dsh-grill-first-plus'}}]
     expect(await route.handler('read', {}, new AbortController().signal, owner)).toMatchObject({ok: true, value: {config: {enabled: false}}})
     const before = await route.handler('read', {}, new AbortController().signal, owner)
     expect(await route.handler('save', {revision: before.value.revision, patch: {enabled: true}}, new AbortController().signal, owner)).toMatchObject({ok: true})
@@ -109,14 +109,14 @@ describe('settings owner bridge', () => {
   })
   it('reads the resolved live config from Cordis 4 fiber.effectiveConfig', () => {
     const entry = {
-      options: { id: 'entry:test', name: 'dsh-grill-first' },
+      options: { id: 'entry:test', name: 'dsh-grill-first-plus' },
       fiber: { config: { enabled: false }, effectiveConfig: { enabled: true, gateMode: 'strict', maxRounds: 4 } },
     }
     const settings = createConfigurationSettings({
       entries: () => [entry],
       configuration: () => [{ entry, inherited: {}, override: {} }],
       edit: async () => {},
-    }, 'dsh-grill-first')
+    }, 'dsh-grill-first-plus')
     expect(settings.describe()).toMatchObject([
       { ns: 'entry:test', value: { enabled: true, gateMode: 'strict', maxRounds: 4 } },
     ])

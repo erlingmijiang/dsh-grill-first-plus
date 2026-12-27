@@ -1,12 +1,14 @@
+[以下内容由deepseek harness编写]
+
 # dsh-grill-first-plus
 
 > A DSH (DeepSeek Harness) plugin that clarifies vague requests and asks you to confirm the requirements before starting work.
 
-> **Maintenance notice**: The original project [InoriMutsumi/dsh-grill-first](https://github.com/InoriMutsumi/dsh-grill-first) has been unmaintained for a long time and did not keep up with the DSH 0.3/0.4 interface changes; the plugin stopped working after DSH upgrades. This repository is therefore maintained by `erlingmijiang` as a continuation and has been renamed to `dsh-grill-first-plus`. To keep existing profiles working, the package name, plugin ID, tool names (`grill_start` / `grill_confirm` / `grill_research`) and configuration keys remain `dsh-grill-first` / `grill_*`.
+> **Maintenance notice**: The original project [InoriMutsumi/dsh-grill-first](https://github.com/InoriMutsumi/dsh-grill-first) has been unmaintained for a long time and did not keep up with the DSH 0.3/0.4 interface changes; the plugin stopped working after DSH upgrades. This repository is therefore maintained by `erlingmijiang` as a continuation and has been renamed to `dsh-grill-first-plus`. The maintained release is published on npm as `dsh-grill-first-plus`, and its package name and plugin ID are `dsh-grill-first-plus`; tool names (`grill_start` / `grill_confirm` / `grill_research`) and option keys remain unchanged, while the existing memory data paths stay `~/.dsh/grill-first` and `.dsh/grill-first` in the workspace.
 
 [中文](./README.md) · [Configuration](#configuration) · [Two-layer memory](#two-layer-memory)
 
-This document describes the maintained 1.0.4 fork, which supports DSH `0.4.0-rc.1` and retains compatibility with 0.3.x releases after `0.3.0-rc.2`. The original npm package `dsh-grill-first` is the author's old release and does not include this fork's fixes; see [Installation](#installation). See [Development and verification](#development-and-verification) for the automated verification scope.
+This document describes the maintained 1.0.4 fork, which supports DSH `0.4.0-rc.1` and retains compatibility with 0.3.x releases after `0.3.0-rc.2`. The maintained release is published on npm as `dsh-grill-first-plus`; the original npm package `dsh-grill-first` is the author's old release and does not include this fork's fixes. See [Installation](#installation). See [Development and verification](#development-and-verification) for the automated verification scope.
 
 ## How it works
 
@@ -51,15 +53,32 @@ Set `enabled: false` to disable clarification, gating and research. Default bypa
 
 ## Installation
 
-Install from this maintained repository, or link a local checkout:
+<!-- dsh-plugin-upload:install:start -->
+
+Install from npm:
 
 ```bash
-dsh plugin --profile <your-profile> add github:erlingmijiang/dsh-grill-first-plus
-# Local development: link to the checkout directory
-dsh plugin --profile <your-profile> add link:/absolute/path/dsh-grill-first
+npm install dsh-grill-first-plus
 ```
 
-The installed package name remains `dsh-grill-first`, so existing profile bundles and `cordis.patch.yml` entries do not need to be renamed. The original npm package `dsh-grill-first` is the upstream author's old release and does not include this fork's DSH compatibility fixes. Check the installation result's application status; editing repository sources does not update a running installed copy.
+In DSH, install and enable it (DSH pulls the package into the current profile through the npm registry / pnpm):
+
+```bash
+plugin_manager install_bundle target="dsh-grill-first-plus"
+plugin_manager set_plugin target="include:dsh-grill-first-plus" enabled=true
+```
+
+Requires DSH `^0.3.0-rc.2 || ^0.4.0-rc.1` (`engines.dsh`).
+
+Reopen the DSH window or refresh the page if the UI does not update after installation.
+
+npm page: <https://www.npmjs.com/package/dsh-grill-first-plus>
+
+<!-- dsh-plugin-upload:install:end -->
+
+> The original npm package `dsh-grill-first` is the upstream author's old release and is not replaced by this maintained release. Profiles that installed the old `dsh-grill-first` identity should uninstall the old entry, then reinstall under the new package name and migrate settings such as `gateMode` to the new entry; existing memory data paths stay unchanged.
+>
+> Local development or installing directly from the repository: `dsh plugin --profile <your-profile> add github:erlingmijiang/dsh-grill-first-plus`, or use `link:` pointing to the local `dsh-grill-first-plus` directory.
 
 ## Configuration
 
@@ -81,8 +100,8 @@ V1 provides a separate **DSH Settings → 需求澄清 (Requirements clarificati
 All options are editable on the page, with one bypass keyword per line. The profile's `cordis.patch.yml` can also configure the plugin entry; specify only the options to override:
 
 ```yaml
-- id: dsh-grill-first
-  name: dsh-grill-first
+- id: dsh-grill-first-plus
+  name: dsh-grill-first-plus
   config:
     gateMode: strict
     maxRounds: 3

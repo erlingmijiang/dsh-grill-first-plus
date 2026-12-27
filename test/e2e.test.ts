@@ -158,7 +158,7 @@ describe('新任务使旧确认失效', () => {
 
 describe('插件装载（冒烟）', () => {
   it('导出名与依赖正确', () => {
-    expect(name).toBe('dsh-grill-first')
+    expect(name).toBe('dsh-grill-first-plus')
     expect(inject).toContain('tools')
   })
 
