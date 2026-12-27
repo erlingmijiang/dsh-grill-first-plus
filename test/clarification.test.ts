@@ -4,7 +4,7 @@ import { GateRegistry } from '../dist/gate/preExecute.js'
 import { SessionRegistry } from '../dist/tools/sessions.js'
 import { createGrillStartTool } from '../dist/tools/grillStart.js'
 import { createGrillConfirmTool } from '../dist/tools/grillConfirm.js'
-import { buildProtocolText, protocolLength } from '../dist/prompt/protocol.js'
+import { PROTOCOL_CHAR_LIMIT, buildProtocolText, protocolLength } from '../dist/prompt/protocol.js'
 
 const exec = { callId: 'c', name: 'grill_start', agent: { id: 'a' } }
 function setup(selected: string[] = [], throws = false) {
@@ -153,7 +153,7 @@ describe('核心追问 V1 行为', () => {
     expect(text).not.toContain('\\n')
     expect(text).toContain('每轮最多 3 问')
     expect(text).toContain('grill_research')
-    expect(protocolLength(text)).toBeLessThanOrEqual(600)
+    expect(protocolLength(text)).toBeLessThanOrEqual(PROTOCOL_CHAR_LIMIT)
     expect(buildProtocolText({ ...DEFAULT_CONFIG, researchMode: 'off' })).not.toContain('grill_research')
   })
 })

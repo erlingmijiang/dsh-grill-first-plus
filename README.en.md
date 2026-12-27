@@ -1,18 +1,20 @@
-# dsh-grill-first
+# dsh-grill-first-plus
 
 > A DSH (DeepSeek Harness) plugin that clarifies vague requests and asks you to confirm the requirements before starting work.
 
+> **Maintenance notice**: The original project [InoriMutsumi/dsh-grill-first](https://github.com/InoriMutsumi/dsh-grill-first) has been unmaintained for a long time and did not keep up with the DSH 0.3/0.4 interface changes; the plugin stopped working after DSH upgrades. This repository is therefore maintained by `erlingmijiang` as a continuation and has been renamed to `dsh-grill-first-plus`. To keep existing profiles working, the package name, plugin ID, tool names (`grill_start` / `grill_confirm` / `grill_research`) and configuration keys remain `dsh-grill-first` / `grill_*`.
+
 [中文](./README.md) · [Configuration](#configuration) · [Two-layer memory](#two-layer-memory)
 
-This document describes V1 (1.0.x). It is published on [npm](https://www.npmjs.com/package/dsh-grill-first) and pushed to the GitHub repository. Verification state: the automated suite (173 tests) passes, and the user confirmed on the real host page that both adding a preference and batch deletion work. The host login page cannot be entered by an automated browser, so these page operations have no screenshot record, only the user's confirmation.
+This document describes the maintained 1.0.4 fork, which supports DSH `0.4.0-rc.1` and retains compatibility with 0.3.x releases after `0.3.0-rc.2`. The original npm package `dsh-grill-first` is the author's old release and does not include this fork's fixes; see [Installation](#installation). See [Development and verification](#development-and-verification) for the automated verification scope.
 
 ## How it works
 
 1. The model sends the original task to `grill_start`, which checks the goal, scope, constraints and acceptance criteria.
 2. For vague tasks, it asks only about ambiguities that affect the solution: up to 3 questions per round and 3 rounds by default. Each answer is recorded with `mode: continue`, an answer summary and the dimensions actually asked about.
 3. Once enough information is available or the round limit is reached, it stops asking and submits a four-part summary, including unverified assumptions, to `grill_confirm`. **Reaching the limit still requires confirmation; it never automatically opens the gate.**
-4. “Confirm and start” releases the task; “Change something” leads to a revised summary and another confirmation.
-5. Clear small tasks and new tasks containing bypass keywords can proceed directly. Questions and follow-ups during clarification do not substitute for task confirmation.
+4. “Confirm and start” or typing a pure confirmation phrase in the input field releases the task; “Change something” or a custom revision request leads to a revised summary and another confirmation.
+5. Clear small tasks and new tasks containing bypass keywords can proceed directly; a real user message containing a bypass keyword also opens the gate immediately. Questions and follow-ups during clarification do not substitute for task confirmation.
 
 For “optimize that page”, clarify which page, what changes are in scope, and what counts as done:
 
@@ -49,15 +51,15 @@ Set `enabled: false` to disable clarification, gating and research. Default bypa
 
 ## Installation
 
-Use DSH plugin management to install a selected version, or the CLI:
+Install from this maintained repository, or link a local checkout:
 
 ```bash
-dsh plugin --profile <your-profile> add dsh-grill-first
-# Development build: use the actual local package path
-dsh plugin --profile <your-profile> add /absolute/path/dsh-grill-first-1.0.0.tgz
+dsh plugin --profile <your-profile> add github:erlingmijiang/dsh-grill-first-plus
+# Local development: link to the checkout directory
+dsh plugin --profile <your-profile> add link:/absolute/path/dsh-grill-first
 ```
 
-These are installation examples; the registry default is not necessarily the V1 described here. Check the installation result's application status. Editing repository sources does not update a running installed copy.
+The installed package name remains `dsh-grill-first`, so existing profile bundles and `cordis.patch.yml` entries do not need to be renamed. The original npm package `dsh-grill-first` is the upstream author's old release and does not include this fork's DSH compatibility fixes. Check the installation result's application status; editing repository sources does not update a running installed copy.
 
 ## Configuration
 
@@ -130,4 +132,6 @@ Node.js 20 or later is required. The host supplies `@deepseek-ai/schemastery`. V
 
 ## License
 
-MIT. See [LICENSE](./LICENSE).
+This repository is distributed under the [MIT + NO CLAUDE License (MITNC-1.0)](https://github.com/erlingmijiang/mitnc); see [LICENSE](./LICENSE). It is a source-available license, not an OSI open-source license.
+
+The original project `InoriMutsumi/dsh-grill-first` copyright and MIT permission notice are preserved in [LICENSES/InoriMutsumi-MIT.txt](./LICENSES/InoriMutsumi-MIT.txt); modifications and additions in this maintained fork are provided under MITNC-1.0.

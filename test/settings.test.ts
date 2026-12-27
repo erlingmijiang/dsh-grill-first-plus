@@ -77,6 +77,36 @@ describe('settings owner bridge', () => {
       expect(await f.call('read', {})).toMatchObject({ ok: true, value: { config: { enabled: false }, revision: 2, workspaces: [{ id: 'registered', title: '项目' }] } })
     } finally { await rm(f.root, { recursive: true, force: true }) }
   })
+  it('resolves DSH 0.4 workspace directories through environments.mainDirectory', async () => {
+    const root = await mkdtemp(path.join(tmpdir(), 'grill-settings-env-'))
+    const owner: BrowserPeer = { principal: { kind: 'owner' } }
+    const connection: Connection = { browserPeer: owner, rpc: { handle: () => async () => {} } }
+    const settings: Settings = {
+      describe: () => [{ ns: 'entry:test', revision: 1, value: { enabled: true } }],
+      update: async () => {},
+    }
+    const workspace = { id: 'env-ws', title: '环境项目', defaultEnvironmentId: 'env-1' }
+    const registry = {
+      list: () => [workspace],
+      get: (id: string) => id === workspace.id ? workspace : undefined,
+      environments: { mainDirectory: (id: string) => {
+        if (id !== 'env-1') throw new Error('unknown environment')
+        return root
+      } },
+    }
+    const handler = createSettingsHandler(connection, settings, registry, { namespace: 'entry:test' })
+    const call = (endpoint: string, payload: unknown, peer = owner) => handler(endpoint, payload, new AbortController().signal, peer)
+    try {
+      expect(await call('read', {})).toMatchObject({ ok: true, value: { workspaces: [{ id: 'env-ws', title: '环境项目' }] } })
+      expect(await call('preferences', { scope: 'project', workspaceId: 'env-ws' })).toMatchObject({ ok: true })
+      const missing = createSettingsHandler(connection, settings, {
+        ...registry,
+        environments: { mainDirectory: () => path.join(root, 'missing') },
+      }, { namespace: 'entry:test' })
+      const missingResult = await missing('preferences', { scope: 'project', workspaceId: 'env-ws' }, new AbortController().signal, owner)
+      expect(missingResult).toMatchObject({ ok: false, error: { code: 'INVALID_INPUT' } })
+    } finally { await rm(root, { recursive: true, force: true }) }
+  })
   it('reads the resolved live config from Cordis 4 fiber.effectiveConfig', () => {
     const entry = {
       options: { id: 'entry:test', name: 'dsh-grill-first' },

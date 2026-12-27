@@ -1,16 +1,16 @@
 {
   "name": "dsh-grill-first",
-  "version": "1.0.3",
-  "description": "DSH 插件：开工前刨根问底——把模糊需求问成明确需求，用户确认后才放行主任务",
+  "version": "1.0.4",
+  "description": "DSH 插件：开工前刨根问底——把模糊需求问成明确需求，用户确认后才放行主任务（原项目长期未维护，本仓库由 erlingmijiang 接手维护）",
   "icon": "./icon.png",
   "author": "InoriMutsumi",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/InoriMutsumi/dsh-grill-first.git"
+    "url": "git+https://github.com/erlingmijiang/dsh-grill-first-plus.git"
   },
-  "homepage": "https://github.com/InoriMutsumi/dsh-grill-first#readme",
+  "homepage": "https://github.com/erlingmijiang/dsh-grill-first-plus#readme",
   "bugs": {
-    "url": "https://github.com/InoriMutsumi/dsh-grill-first/issues"
+    "url": "https://github.com/erlingmijiang/dsh-grill-first-plus/issues"
   },
   "type": "module",
   "main": "dist/index.js",
@@ -32,11 +32,12 @@
     "README.md",
     "README.en.md",
     "LICENSE",
+    "LICENSES",
     "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=20",
-    "dsh": "^0.3.0-rc.2"
+    "dsh": "^0.3.0-rc.2 || ^0.4.0-rc.1"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -53,7 +54,7 @@
     "grill",
     "clarification"
   ],
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "peerDependencies": {
     "@deepseek-ai/schemastery": "^3.18.1"
   },

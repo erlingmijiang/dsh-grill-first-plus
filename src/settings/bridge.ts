@@ -1,5 +1,6 @@
 import type { GrillContext } from '../types.js'
 import { listPreferences, mutatePreference, type PreferenceMutation } from '../memory/store.js'
+import { stat } from 'node:fs/promises'
 
 export const SETTINGS_CHANNEL = '/dsh-grill-first-settings'
 /** Existing Connection RPC extension; this channel is never registered as an LLM tool. */
@@ -13,9 +14,21 @@ export interface Settings {
   describe(options?: { redactSecrets?: boolean }): { ns: string; value: unknown; revision: number }[]
   update(ns: string, patch: object, expectedRevision?: number): Promise<void>
 }
+export interface WorkspaceLike {
+  id: string
+  title: string
+  /** DSH <= 0.3 only. DSH >= 0.4 resolves the directory through the environment store. */
+  path?: string
+  /** DSH >= 0.4: workspace's default environment; its main directory is the workspace root. */
+  defaultEnvironmentId?: string
+  /** DSH <= 0.3 only. DSH >= 0.4 validates the directory with the filesystem instead. */
+  status?: () => Promise<'ok' | 'missing-dir'>
+}
 export interface WorkspaceRegistry {
-  list(): { id: string; title: string; path: string }[]
-  get(id: string): { id: string; title: string; path: string; status(): Promise<'ok' | 'missing-dir'> } | undefined
+  list(): WorkspaceLike[]
+  get(id: string): WorkspaceLike | undefined
+  /** DSH >= 0.4 environment store. */
+  environments?: { mainDirectory(id: string): string }
 }
 export interface SettingsBridgeOptions {
   /** Exact settings namespace belonging to this plugin instance; never inferred from a client payload. */
@@ -34,6 +47,35 @@ function text(value: unknown, name: string): string {
 }
 function keys(value: Record<string, unknown>, allowed: string[]): void {
   if (Object.keys(value).some(key => !allowed.includes(key))) invalid('请求包含不支持的字段')
+}
+/**
+ * Resolve a workspace's project directory across DSH 0.3 and 0.4.
+ * DSH 0.4 moved directories from `Workspace.path` into the workspace's default environment.
+ */
+function workspaceDirectory(workspaces: WorkspaceRegistry, workspace: WorkspaceLike): string {
+  const environmentId = workspace.defaultEnvironmentId
+  if (typeof environmentId === 'string' && environmentId !== ''
+    && workspaces.environments && typeof workspaces.environments.mainDirectory === 'function') {
+    try {
+      const directory = workspaces.environments.mainDirectory(environmentId)
+      if (typeof directory === 'string' && directory.trim() !== '') return directory
+    } catch {
+      // Fall through to the legacy property and report a single INVALID_INPUT below.
+    }
+  }
+  if (typeof workspace.path === 'string' && workspace.path.trim() !== '') return workspace.path
+  invalid('请选择有效的已登记工作区')
+}
+/** Validate the resolved workspace directory; DSH 0.4 removed `Workspace.status()`. */
+async function workspaceRootOf(workspaces: WorkspaceRegistry, workspace: WorkspaceLike): Promise<string> {
+  const directory = workspaceDirectory(workspaces, workspace)
+  if (typeof workspace.status === 'function') {
+    if (await workspace.status() !== 'ok') invalid('请选择有效的已登记工作区')
+    return directory
+  }
+  const info = await stat(directory).catch(() => undefined)
+  if (!info?.isDirectory()) invalid('请选择有效的已登记工作区')
+  return directory
 }
 export function validateSettingsPatch(value: unknown): Record<string, unknown> {
   const patch = object(value)
@@ -110,8 +152,8 @@ export function createSettingsHandler(_connection: Connection, settings: Setting
         let root: string | undefined
         if (data.scope === 'project') {
           const workspace = workspaces.get(text(data.workspaceId, 'workspaceId'))
-          if (!workspace || await workspace.status() !== 'ok') invalid('请选择有效的已登记工作区')
-          root = workspace.path
+          if (!workspace) invalid('请选择有效的已登记工作区')
+          root = await workspaceRootOf(workspaces, workspace)
         } else if (data.workspaceId !== undefined) invalid('全局偏好不接受工作区参数')
         if (signal.aborted) throw Object.assign(new Error('请求已取消'), { code: 'ABORTED' })
         value = endpoint === 'preferences'

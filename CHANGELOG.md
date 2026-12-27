@@ -2,6 +2,16 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## 1.0.4（2026-12-27）
+
+适配 DSH 0.4.0-rc.1、强化门禁提示并接手维护：
+
+- 适配 DSH 0.4 工作区存储域 v3：项目偏好通过 `workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)` 解析工作区主目录，并用文件系统检查目录有效性；保留 0.3 的 `path` / `status()` 回退。`engines.dsh` 扩展为 `^0.3.0-rc.2 || ^0.4.0-rc.1`。
+- 由 `erlingmijiang` 接手维护并将 GitHub 仓库更名为 `dsh-grill-first-plus`；插件包名、插件 ID、工具名和已有配置键保持 `dsh-grill-first` / `grill_*` 不变，避免破坏现有 profile。
+- 强化开工前提问协议与 `grill_start` / `grill_confirm` 工具说明：明确指出 `needs-clarification` 后门禁已关闭、确认前写/命令/委派工具会被拒绝、信息足够时可直接调用 `grill_confirm`（可标假设），不要为凑维度追问。
+- 门禁拒绝文案改为明确可执行的恢复路径，并提示不要连续重试其他工具；用户真实消息明确包含跳过词时直接开门，不再额外绕行。
+- 许可证根文件替换为 [MITNC-1.0](https://github.com/erlingmijiang/mitnc)，保留原项目 MIT 版权与许可通知于 `LICENSES/InoriMutsumi-MIT.txt`。
+
 ## 1.0.3（2026-12-16）
 
 修复确认卡回答丢失与重复询问问题：

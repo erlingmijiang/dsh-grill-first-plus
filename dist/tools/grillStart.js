@@ -57,7 +57,7 @@ const OUTPUT_SCHEMA = {
 export function createGrillStartTool(deps) {
     return {
         name: 'grill_start',
-        description: '开工前的需求判定（grill-first 插件）。任何新任务开始前先调用一次，把任务原文传进来：返回 verdict=clear 就直接开工；返回 needs-clarification 就按 focus_hints 用 ask_user_question 多轮追问，问清后用 grill_confirm 请用户确认。',
+        description: '开工前的需求判定（grill-first 插件）。任何新任务开始前先调用一次，把任务原文传进来：返回 verdict=clear 才可直接开工；返回 needs-clarification 时门禁已关闭，写文件/命令/委派类工具都会被拒绝，不要先尝试工具。若当前信息足以写出目标/范围/约束/验收标准（可标假设），直接整理四段清单调用 grill_confirm；确有影响方案的歧义才按 focus_hints 用 ask_user_question 追问，问清后再调用 grill_confirm。',
         parameters: PARAMETERS,
         output: textOutput(OUTPUT_SCHEMA),
         isConcurrencySafe: () => false,
@@ -147,8 +147,8 @@ export function createGrillStartTool(deps) {
                 hint: judged.reason === 'inquiry' && preserving
                     ? '先回答当前咨询，再回到待确认任务；咨询不代表同意开工。'
                     : atLimit || ready || focus.length === 0
-                        ? '停止追问，把需求及尚未验证的假设整理成四段清单，调用 grill_confirm；确认前不得开工。'
-                        : '结合已知偏好和已有答案，只问仍影响方案的歧义；问题数是上限，不必凑数。每轮回答后用 continue 记录答案摘要与实际问过的维度。',
+                        ? '门禁已关闭。停止追问，把需求及尚未验证的假设整理成四段清单调用 grill_confirm；确认前不得开工，也不要尝试写文件/命令等工具。'
+                        : '门禁已关闭。信息足够时可直接整理四段清单调用 grill_confirm（可标假设），不要为凑维度追问；确需澄清时结合已知偏好和已有答案只问影响方案的歧义，问题数是上限。每轮回答后用 continue 记录答案摘要与实际问过的维度。确认前写文件/命令/委派类工具都会被拒绝。',
                 gate_state: 'closed',
                 max_rounds: config.maxRounds,
                 max_questions_per_round: config.maxQuestionsPerRound,

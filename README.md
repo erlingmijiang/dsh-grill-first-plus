@@ -1,18 +1,20 @@
-# dsh-grill-first
+# dsh-grill-first-plus
 
 > DSH（DeepSeek Harness）插件：先把模糊任务聊清楚，再确认需求并开工。
 
+> **维护声明**：原项目 [InoriMutsumi/dsh-grill-first](https://github.com/InoriMutsumi/dsh-grill-first) 长时间未维护，未能跟上 DSH 0.3/0.4 的接口变化；升级后插件无法正常使用，因此本仓库由 `erlingmijiang` 接手维护，并更名为 `dsh-grill-first-plus`。为兼容现有 profile，插件包名、插件 ID、工具名（`grill_start` / `grill_confirm` / `grill_research`）与配置键仍保持 `dsh-grill-first` / `grill_*` 不变。
+
 [English](./README.en.md) · [配置项](#配置项) · [两层记忆](#两层记忆)
 
-本文描述 V1（1.0.x）。该版本已发布到 [npm](https://www.npmjs.com/package/dsh-grill-first) 并推送到 GitHub 仓库。验证情况：173 项自动化回归通过；设置页新增偏好、批量删除均已由用户在真实宿主页面实测成功。宿主登录页面无法用自动化浏览器进入，因此这些页面操作没有截图存档，只有用户实测反馈。
+本文描述接管维护版 1.0.4，适配 DSH `0.4.0-rc.1`，并保留对 `0.3.0-rc.2` 之后 0.3.x 的兼容。原 npm 包 `dsh-grill-first` 是原作者旧发布，不包含本维护分支的修复；安装方式见[安装](#安装)。自动化验证范围见[开发与验证](#开发与验证)。
 
 ## 使用流程
 
 1. 模型把任务原文交给 `grill_start`，判断目标、范围、约束和验收标准是否足够明确。
 2. 对模糊任务只追问影响方案的歧义。默认每轮最多 3 问、最多 3 轮，不必凑满；每轮用 `mode: continue` 记录答案摘要和实际问过的维度。
 3. 信息齐全或达到轮次上限后，停止追问，把需求与尚未验证的假设整理成四段清单，交给 `grill_confirm`。**达到上限仍需确认，不会自动放行。**
-4. 用户选择「确认，按此开工」后放行本次任务；选择「要改」则修订清单并再次确认。
-5. 明确的小任务、命中跳过词的新任务可直接放行。正在澄清时的咨询或追问不会替代需求确认。
+4. 用户选择「确认，按此开工」或在输入框输入纯确认语后放行本次任务；选择「要改」或输入修改意见则修订清单并再次确认。
+5. 明确的小任务、命中跳过词的新任务可直接放行；用户真实消息明确包含跳过词时门禁直接放行。正在澄清时的咨询或追问不会替代需求确认。
 
 例如「把那个页面优化一下」需要先确定页面、优化范围和完成标准。确认清单可以是：
 
@@ -49,15 +51,15 @@
 
 ## 安装
 
-可通过 DSH 插件管理安装选定版本，或使用命令行：
+推荐从本维护仓库安装，或使用本地检出链接：
 
 ```bash
-dsh plugin --profile <你的-profile> add dsh-grill-first
-# 开发构建：使用实际生成的本地包路径
-dsh plugin --profile <你的-profile> add /绝对路径/dsh-grill-first-1.0.0.tgz
+dsh plugin --profile <你的-profile> add github:erlingmijiang/dsh-grill-first-plus
+# 本地开发：将 link 指向检出目录
+dsh plugin --profile <你的-profile> add link:/绝对路径/dsh-grill-first
 ```
 
-以上为安装方式示例，registry 的默认版本不保证是本文的 V1。以安装结果中的应用状态为准；仓库源码修改不等于运行中的安装副本已更新。
+安装后插件包名仍为 `dsh-grill-first`，profile 的 bundles 与 `cordis.patch.yml` 条目无需改名。原 npm 上的 `dsh-grill-first` 是原作者旧发布，默认不包含本维护分支的 DSH 新版本适配。以安装结果中的应用状态为准；仓库源码修改不等于运行中的安装副本已更新。
 
 ## 配置项
 
@@ -130,4 +132,6 @@ npm test
 
 ## 许可
 
-MIT，见 [LICENSE](./LICENSE)。
+本仓库按 [MIT + NO CLAUDE License (MITNC-1.0)](https://github.com/erlingmijiang/mitnc) 分发，见 [LICENSE](./LICENSE)；这是 source-available 许可，不是 OSI 开源许可。
+
+原项目 `InoriMutsumi/dsh-grill-first` 的版权与 MIT 许可通知保留在 [LICENSES/InoriMutsumi-MIT.txt](./LICENSES/InoriMutsumi-MIT.txt)；本维护分支的修改与新增部分按 MITNC-1.0 提供。

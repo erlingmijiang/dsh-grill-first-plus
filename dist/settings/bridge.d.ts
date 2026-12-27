@@ -35,18 +35,23 @@ export interface Settings {
     }[];
     update(ns: string, patch: object, expectedRevision?: number): Promise<void>;
 }
+export interface WorkspaceLike {
+    id: string;
+    title: string;
+    /** DSH <= 0.3 only. DSH >= 0.4 resolves the directory through the environment store. */
+    path?: string;
+    /** DSH >= 0.4: workspace's default environment; its main directory is the workspace root. */
+    defaultEnvironmentId?: string;
+    /** DSH <= 0.3 only. DSH >= 0.4 validates the directory with the filesystem instead. */
+    status?: () => Promise<'ok' | 'missing-dir'>;
+}
 export interface WorkspaceRegistry {
-    list(): {
-        id: string;
-        title: string;
-        path: string;
-    }[];
-    get(id: string): {
-        id: string;
-        title: string;
-        path: string;
-        status(): Promise<'ok' | 'missing-dir'>;
-    } | undefined;
+    list(): WorkspaceLike[];
+    get(id: string): WorkspaceLike | undefined;
+    /** DSH >= 0.4 environment store. */
+    environments?: {
+        mainDirectory(id: string): string;
+    };
 }
 export interface SettingsBridgeOptions {
     /** Exact settings namespace belonging to this plugin instance; never inferred from a client payload. */

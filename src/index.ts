@@ -137,17 +137,19 @@ export function apply(ctx: GrillContext, rawConfig: unknown): void {
 
   registerGate(ctx, gates, {
     mode: config.gateMode,
-    // 新消息到达时先看一眼内容：追问/询问类不关门禁，否则"刚确认完又被拦"。
-    shouldResetOnMessage: (text: string): boolean => {
+    // 真实用户消息到达时分类：明确跳过词直接开门；新任务关门；追问/询问保持原状态。
+    classifyMessage: (text: string): 'open' | 'close' | 'keep' => {
       const judged = judgeTask({
         text,
         mode: 'new-task',
         bypassKeywords: config.bypassKeywords,
         intensity: config.intensity,
       })
+      if (judged.reason === 'bypass-keyword') return 'open'
       // 任务明确也不能让旧任务的确认卡继续有效；只保留咨询与普通追问。
       // 此处只更新门禁代次，不清除会话答案；grill_start 再决定继续或切换任务。
-      return judged.reason !== 'follow-up' && judged.reason !== 'inquiry' && judged.reason !== 'bypass-keyword'
+      if (judged.reason === 'follow-up' || judged.reason === 'inquiry') return 'keep'
+      return 'close'
     },
     onWarning: (toolName: string, agentId: string) => {
       ctx.logger?.warn(

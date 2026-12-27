@@ -94,6 +94,13 @@ describe('buildProtocolText：注入的系统提示段', () => {
     }
   })
 
+  it('明确说明门禁关闭后果与失败后的恢复动作', () => {
+    expect(text).toContain('门禁已关闭')
+    expect(text).toContain('不要先试工具')
+    expect(text).toContain('不要连续重试其他工具')
+    expect(text).toContain('门禁会直接放行')
+  })
+
   it('把配置值写进提示（轮次与跳过词）', () => {
     expect(text).toContain('3')
     expect(text).toContain('最多 3 轮')

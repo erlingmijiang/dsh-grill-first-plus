@@ -119,17 +119,21 @@ export function apply(ctx, rawConfig) {
     installProtocolSection(ctx, config);
     registerGate(ctx, gates, {
         mode: config.gateMode,
-        // 新消息到达时先看一眼内容：追问/询问类不关门禁，否则"刚确认完又被拦"。
-        shouldResetOnMessage: (text) => {
+        // 真实用户消息到达时分类：明确跳过词直接开门；新任务关门；追问/询问保持原状态。
+        classifyMessage: (text) => {
             const judged = judgeTask({
                 text,
                 mode: 'new-task',
                 bypassKeywords: config.bypassKeywords,
                 intensity: config.intensity,
             });
+            if (judged.reason === 'bypass-keyword')
+                return 'open';
             // 任务明确也不能让旧任务的确认卡继续有效；只保留咨询与普通追问。
             // 此处只更新门禁代次，不清除会话答案；grill_start 再决定继续或切换任务。
-            return judged.reason !== 'follow-up' && judged.reason !== 'inquiry' && judged.reason !== 'bypass-keyword';
+            if (judged.reason === 'follow-up' || judged.reason === 'inquiry')
+                return 'keep';
+            return 'close';
         },
         onWarning: (toolName, agentId) => {
             ctx.logger?.warn(`[grill-first] 需求尚未确认（warn 模式，仅记录未拦截）：${toolName}（agent=${agentId}）`);

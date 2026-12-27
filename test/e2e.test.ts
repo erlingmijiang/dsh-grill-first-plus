@@ -13,7 +13,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { apply, inject, name } from '../dist/index.js'
 import { Config } from '../dist/configSchema.js'
-import { PROTOCOL_SECTION_NAME, PROTOCOL_SECTION_ORDER } from '../dist/prompt/protocol.js'
+import { PROTOCOL_CHAR_LIMIT, PROTOCOL_SECTION_NAME, PROTOCOL_SECTION_ORDER } from '../dist/prompt/protocol.js'
 
 let home: string
 let workspace: string
@@ -187,7 +187,9 @@ describe('插件装载（冒烟）', () => {
     expect(host.sections[0]?.interpolate).toBe(false)
     const text = String(host.sections[0]?.text ?? '')
     expect(text).toContain('grill_start')
-    expect(text.replace(/\s/g, '').length).toBeLessThanOrEqual(600)
+    expect(text).toContain('门禁已关闭')
+    expect(text).toContain('不要先试工具')
+    expect(text.replace(/\s/g, '').length).toBeLessThanOrEqual(PROTOCOL_CHAR_LIMIT)
   })
 
   it('总开关关闭时不注入协议段（S7 的静态部分）', () => {
@@ -212,6 +214,7 @@ describe('S1 模糊任务：追问 → 确认 → 放行（主链路）', () => 
     const denied = await host.preExecute('write')
     expect(denied.kind).toBe('deny')
     expect(denied.reason).toContain('grill_confirm')
+    expect(denied.reason).toContain('不要重试')
     expect((await host.preExecute('ops_replace')).kind).toBe('deny')
     expect((await host.preExecute('ops_bash')).kind).toBe('deny')
     expect((await host.preExecute('univer_execute')).kind).toBe('deny')
@@ -474,6 +477,15 @@ describe('0.1.4 新增：用户追问不该把门禁关回去', () => {
 
     host.inbox('root-1', 'user', '帮我把 README 改一下', 'user')
     expect((await host.preExecute('write')).kind).toBe('deny')
+  })
+
+  it('用户明确说跳过词时直接开门，不再需要 grill_start 绕一圈', async () => {
+    const host = createHost({ config: { gateMode: 'strict' } })
+    host.inbox('root-1', 'user', '帮我做个爬虫')
+    expect((await host.preExecute('write')).kind).toBe('deny')
+
+    host.inbox('root-1', 'user', '直接做')
+    expect((await host.preExecute('write')).kind).toBe('allow')
   })
 })
 

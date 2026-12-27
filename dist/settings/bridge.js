@@ -1,4 +1,5 @@
 import { listPreferences, mutatePreference } from '../memory/store.js';
+import { stat } from 'node:fs/promises';
 export const SETTINGS_CHANNEL = '/dsh-grill-first-settings';
 function invalid(message) { throw Object.assign(new Error(message), { code: 'INVALID_INPUT' }); }
 function object(value) {
@@ -14,6 +15,40 @@ function text(value, name) {
 function keys(value, allowed) {
     if (Object.keys(value).some(key => !allowed.includes(key)))
         invalid('请求包含不支持的字段');
+}
+/**
+ * Resolve a workspace's project directory across DSH 0.3 and 0.4.
+ * DSH 0.4 moved directories from `Workspace.path` into the workspace's default environment.
+ */
+function workspaceDirectory(workspaces, workspace) {
+    const environmentId = workspace.defaultEnvironmentId;
+    if (typeof environmentId === 'string' && environmentId !== ''
+        && workspaces.environments && typeof workspaces.environments.mainDirectory === 'function') {
+        try {
+            const directory = workspaces.environments.mainDirectory(environmentId);
+            if (typeof directory === 'string' && directory.trim() !== '')
+                return directory;
+        }
+        catch {
+            // Fall through to the legacy property and report a single INVALID_INPUT below.
+        }
+    }
+    if (typeof workspace.path === 'string' && workspace.path.trim() !== '')
+        return workspace.path;
+    invalid('请选择有效的已登记工作区');
+}
+/** Validate the resolved workspace directory; DSH 0.4 removed `Workspace.status()`. */
+async function workspaceRootOf(workspaces, workspace) {
+    const directory = workspaceDirectory(workspaces, workspace);
+    if (typeof workspace.status === 'function') {
+        if (await workspace.status() !== 'ok')
+            invalid('请选择有效的已登记工作区');
+        return directory;
+    }
+    const info = await stat(directory).catch(() => undefined);
+    if (!info?.isDirectory())
+        invalid('请选择有效的已登记工作区');
+    return directory;
 }
 export function validateSettingsPatch(value) {
     const patch = object(value);
@@ -111,9 +146,9 @@ export function createSettingsHandler(_connection, settings, workspaces, options
                 let root;
                 if (data.scope === 'project') {
                     const workspace = workspaces.get(text(data.workspaceId, 'workspaceId'));
-                    if (!workspace || await workspace.status() !== 'ok')
+                    if (!workspace)
                         invalid('请选择有效的已登记工作区');
-                    root = workspace.path;
+                    root = await workspaceRootOf(workspaces, workspace);
                 }
                 else if (data.workspaceId !== undefined)
                     invalid('全局偏好不接受工作区参数');

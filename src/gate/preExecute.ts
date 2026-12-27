@@ -76,9 +76,9 @@ export const READ_ONLY_TOOLS: readonly string[] = [
   'grill_confirm',
 ]
 
-/** 拦截时给模型看的拒绝文案（工作表 3.6 原文）。 */
+/** 拦截时给模型看的拒绝文案：给出明确恢复路径，避免反复重试其他工具。 */
 export const GATE_DENY_REASON =
-  "需求尚未确认：请先调用 grill_confirm 完成需求确认，或让用户说'直接做'跳过。"
+  "需求尚未确认：门禁已关闭，当前写文件/命令/委派类工具已被拦截。不要重试同类工具；请先整理四段需求清单并调用 grill_confirm 请用户确认，或请用户明确说'直接做'后调用 grill_start 跳过。"
 
 /** ask 档弹给用户看的说明（宿主用 displayReason 渲染卡片正文，按界面语言取值）。 */
 export const GATE_ASK_REASON = {
@@ -220,6 +220,11 @@ export interface GateOptions {
    * 返回 true 才关门；未提供该回调时保持旧行为（一律关）。
    */
   shouldResetOnMessage?: (text: string) => boolean
+  /**
+   * Classify a real user message into gate action:
+   * open = explicit skip keyword, close = new task, keep = follow-up/inquiry.
+   */
+  classifyMessage?: (text: string) => 'open' | 'close' | 'keep'
 }
 
 /**
@@ -268,6 +273,12 @@ export function registerGate(ctx: GrillContext, gates: GateRegistry, options: Ga
     const agentId = payload?.agent?.id ?? ''
     if (agentId === '' || !isRootAgent(ctx, agentId)) return
     const text = extractMessageText(payload)
+    if (text !== '' && options.classifyMessage) {
+      const action = options.classifyMessage(text)
+      if (action === 'open') gates.open(agentId)
+      else if (action === 'close') gates.close(agentId)
+      return
+    }
     if (text !== '' && options.shouldResetOnMessage && !options.shouldResetOnMessage(text)) return
     gates.close(agentId)
   })

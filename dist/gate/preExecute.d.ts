@@ -17,8 +17,8 @@ export type GateState = 'open' | 'closed';
 export declare const MUTATING_TOOLS: readonly string[];
 /** 只读工具白名单：即使名字落在 univer_/ops_ 前缀里也一律放行。 */
 export declare const READ_ONLY_TOOLS: readonly string[];
-/** 拦截时给模型看的拒绝文案（工作表 3.6 原文）。 */
-export declare const GATE_DENY_REASON = "\u9700\u6C42\u5C1A\u672A\u786E\u8BA4\uFF1A\u8BF7\u5148\u8C03\u7528 grill_confirm \u5B8C\u6210\u9700\u6C42\u786E\u8BA4\uFF0C\u6216\u8BA9\u7528\u6237\u8BF4'\u76F4\u63A5\u505A'\u8DF3\u8FC7\u3002";
+/** 拦截时给模型看的拒绝文案：给出明确恢复路径，避免反复重试其他工具。 */
+export declare const GATE_DENY_REASON = "\u9700\u6C42\u5C1A\u672A\u786E\u8BA4\uFF1A\u95E8\u7981\u5DF2\u5173\u95ED\uFF0C\u5F53\u524D\u5199\u6587\u4EF6/\u547D\u4EE4/\u59D4\u6D3E\u7C7B\u5DE5\u5177\u5DF2\u88AB\u62E6\u622A\u3002\u4E0D\u8981\u91CD\u8BD5\u540C\u7C7B\u5DE5\u5177\uFF1B\u8BF7\u5148\u6574\u7406\u56DB\u6BB5\u9700\u6C42\u6E05\u5355\u5E76\u8C03\u7528 grill_confirm \u8BF7\u7528\u6237\u786E\u8BA4\uFF0C\u6216\u8BF7\u7528\u6237\u660E\u786E\u8BF4'\u76F4\u63A5\u505A'\u540E\u8C03\u7528 grill_start \u8DF3\u8FC7\u3002";
 /** ask 档弹给用户看的说明（宿主用 displayReason 渲染卡片正文，按界面语言取值）。 */
 export declare const GATE_ASK_REASON: {
     readonly en: "This task's requirements have not been confirmed yet. Proceed based on the current understanding?";
@@ -76,6 +76,11 @@ export interface GateOptions {
      * 返回 true 才关门；未提供该回调时保持旧行为（一律关）。
      */
     shouldResetOnMessage?: (text: string) => boolean;
+    /**
+     * Classify a real user message into gate action:
+     * open = explicit skip keyword, close = new task, keep = follow-up/inquiry.
+     */
+    classifyMessage?: (text: string) => 'open' | 'close' | 'keep';
 }
 /**
  * 把门禁挂到宿主事件上：`tools/pre-execute` 拦截 + `agent/inbox/inserted` 重置。
