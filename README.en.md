@@ -4,11 +4,11 @@
 
 > A DSH (DeepSeek Harness) plugin that clarifies vague requests and asks you to confirm the requirements before starting work.
 
-> **Maintenance notice**: The original project [InoriMutsumi/dsh-grill-first](https://github.com/InoriMutsumi/dsh-grill-first) has been unmaintained for a long time and did not keep up with the DSH 0.3/0.4 interface changes; the plugin stopped working after DSH upgrades. This repository is therefore maintained by `erlingmijiang` as a continuation and has been renamed to `dsh-grill-first-plus`. The maintained release is published on npm as `dsh-grill-first-plus`, and its package name and plugin ID are `dsh-grill-first-plus`; tool names (`grill_start` / `grill_confirm` / `grill_research`) and option keys remain unchanged, while the existing memory data paths stay `~/.dsh/grill-first` and `.dsh/grill-first` in the workspace.
+> **Maintenance notice**: The original project [InoriMutsumi/dsh-grill-first](https://github.com/InoriMutsumi/dsh-grill-first) has been unmaintained for a long time and did not keep up with the DSH 0.3/0.4 interface changes; the plugin stopped working after DSH upgrades. `erlingmijiang` therefore took over the old `dsh-grill-first` project and continued maintaining it as `dsh-grill-first-plus`. The maintained release is published on npm as `dsh-grill-first-plus`, and its package name and plugin ID are `dsh-grill-first-plus`; tool names (`grill_start` / `grill_confirm` / `grill_research`) and option keys remain unchanged, while the existing memory data paths stay `~/.dsh/grill-first` and `.dsh/grill-first` in the workspace.
 
 [中文](./README.md) · [Configuration](#configuration) · [Two-layer memory](#two-layer-memory)
 
-This document describes the maintained 1.0.4 fork, which supports DSH `0.4.0-rc.1` and retains compatibility with 0.3.x releases after `0.3.0-rc.2`. The maintained release is published on npm as `dsh-grill-first-plus`; the original npm package `dsh-grill-first` is the author's old release and does not include this fork's fixes. See [Installation](#installation). See [Development and verification](#development-and-verification) for the automated verification scope.
+This document describes `dsh-grill-first-plus` 1.0.5, the continuation of the old `dsh-grill-first` project, which supports DSH `0.4.0-rc.1` and retains compatibility with 0.3.x releases after `0.3.0-rc.2`. The maintained release is published on npm as `dsh-grill-first-plus`; the original npm package `dsh-grill-first` is the author's old release and does not include this fork's fixes. See [Installation](#installation). See [Development and verification](#development-and-verification) for the automated verification scope.
 
 ## How it works
 

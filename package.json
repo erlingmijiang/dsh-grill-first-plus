@@ -1,11 +1,10 @@
 {
   "name": "dsh-grill-first-plus",
-  "version": "1.0.4",
-  "description": "DSH 插件：开工前刨根问底——把模糊需求问成明确需求，用户确认后才放行主任务（接手维护版 dsh-grill-first-plus；原项目长期未维护）",
+  "version": "1.0.5",
+  "description": "DSH 插件：开工前刨根问底——把模糊需求问成明确需求，用户确认后才放行主任务（接手维护原项目 dsh-grill-first，在其基础上继续维护形成 dsh-grill-first-plus）",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "main": "dist/index.js",
-  "icon": "./icon.png",
   "author": "erlingmijiang",
   "keywords": [
     "dsh",
@@ -45,7 +44,6 @@
     "dist",
     "client/index.js",
     "cordis.patch.yml",
-    "icon.png",
     "README.md",
     "README.en.md",
     "LICENSE",

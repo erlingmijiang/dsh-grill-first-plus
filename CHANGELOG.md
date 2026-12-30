@@ -2,12 +2,20 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## 1.0.5（2026-12-30）
+
+调整维护介绍、图标与仓库主分支：
+
+- 统一介绍表述为：`erlingmijiang` 接手维护旧项目 `dsh-grill-first`，并在此基础上继续维护形成 `dsh-grill-first-plus`。
+- 移除自定义 `icon.png` 与 `package.json` 的 `icon` 字段，改用 DSH 内置默认图标；未声明图标时 DSH 使用默认 artwork。
+- 发布 `dsh-grill-first-plus@1.0.5`，并将 GitHub 仓库的 `main` 分支更新为当前维护分支内容。
+
 ## 1.0.4（2026-12-27）
 
 适配 DSH 0.4.0-rc.1、强化门禁提示并接手维护：
 
 - 适配 DSH 0.4 工作区存储域 v3：项目偏好通过 `workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)` 解析工作区主目录，并用文件系统检查目录有效性；保留 0.3 的 `path` / `status()` 回退。`engines.dsh` 扩展为 `^0.3.0-rc.2 || ^0.4.0-rc.1`。
-- 由 `erlingmijiang` 接手维护并更名为 `dsh-grill-first-plus`：GitHub 仓库、npm 包名、插件包名与插件 ID 同步改为 `dsh-grill-first-plus`；工具名（`grill_start` / `grill_confirm` / `grill_research`）、配置项键名与原有记忆存储路径保持兼容。现有 profile 需卸载旧 `dsh-grill-first` 条目，再以新名重装并迁移配置。
+- 由 `erlingmijiang` 接手维护旧项目 `dsh-grill-first`，并在此基础上继续维护形成 `dsh-grill-first-plus`：GitHub 仓库、npm 包名、插件包名与插件 ID 同步改为 `dsh-grill-first-plus`；工具名（`grill_start` / `grill_confirm` / `grill_research`）、配置项键名与原有记忆存储路径保持兼容。现有 profile 需卸载旧 `dsh-grill-first` 条目，再以新名重装并迁移配置。
 - 维护版以 `dsh-grill-first-plus@1.0.4` 发布到 npm；原 npm 包 `dsh-grill-first` 仍由原作者发布，两者互不覆盖。
 - 强化开工前提问协议与 `grill_start` / `grill_confirm` 工具说明：明确指出 `needs-clarification` 后门禁已关闭、确认前写/命令/委派工具会被拒绝、信息足够时可直接调用 `grill_confirm`（可标假设），不要为凑维度追问。
 - 门禁拒绝文案改为明确可执行的恢复路径，并提示不要连续重试其他工具；用户真实消息明确包含跳过词时直接开门，不再额外绕行。

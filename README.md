@@ -4,11 +4,11 @@
 
 > DSH（DeepSeek Harness）插件：先把模糊任务聊清楚，再确认需求并开工。
 
-> **维护声明**：原项目 [InoriMutsumi/dsh-grill-first](https://github.com/InoriMutsumi/dsh-grill-first) 长时间未维护，未能跟上 DSH 0.3/0.4 的接口变化；升级后插件无法正常使用，因此本仓库由 `erlingmijiang` 接手维护，并更名为 `dsh-grill-first-plus`。本维护版的 npm 包名、插件包名与插件 ID 均为 `dsh-grill-first-plus`；工具名（`grill_start` / `grill_confirm` / `grill_research`）与配置项键名保持不变，原有记忆数据路径仍为 `~/.dsh/grill-first` 与工作区 `.dsh/grill-first`。
+> **维护声明**：原项目 [InoriMutsumi/dsh-grill-first](https://github.com/InoriMutsumi/dsh-grill-first) 长时间未维护，未能跟上 DSH 0.3/0.4 的接口变化；升级后插件无法正常使用。因此，`erlingmijiang` 接手维护的是旧项目 `dsh-grill-first`，并在该旧项目的基础上继续维护形成 `dsh-grill-first-plus`。本维护版的 npm 包名、插件包名与插件 ID 均为 `dsh-grill-first-plus`；工具名（`grill_start` / `grill_confirm` / `grill_research`）与配置项键名保持不变，原有记忆数据路径仍为 `~/.dsh/grill-first` 与工作区 `.dsh/grill-first`。
 
 [English](./README.en.md) · [配置项](#配置项) · [两层记忆](#两层记忆)
 
-本文描述接管维护版 1.0.4，适配 DSH `0.4.0-rc.1`，并保留对 `0.3.0-rc.2` 之后 0.3.x 的兼容。本维护版以 `dsh-grill-first-plus` 发布到 npm；原 npm 包 `dsh-grill-first` 是原作者旧发布，不包含本维护分支的修复；安装方式见[安装](#安装)。自动化验证范围见[开发与验证](#开发与验证)。
+本文描述 `dsh-grill-first-plus` 1.0.5：它在旧项目 `dsh-grill-first` 的基础上继续维护形成，适配 DSH `0.4.0-rc.1`，并保留对 `0.3.0-rc.2` 之后 0.3.x 的兼容。本维护版以 `dsh-grill-first-plus` 发布到 npm；原 npm 包 `dsh-grill-first` 是原作者旧发布，不包含本维护分支的修复；安装方式见[安装](#安装)。自动化验证范围见[开发与验证](#开发与验证)。
 
 ## 使用流程
 

@@ -38,7 +38,7 @@ async function walk(dir, prefix = '') {
  *
  * 文本文件先统一换行再比对：Windows 工作区里是 CRLF，而 npm 打出的包内是 LF，
  * 直接比字节会把"换行风格差异"误报成"产物不一致"（本机实测踩过这个假告警）。
- * 二进制文件（含 NUL 字节，如图标 PNG）按原字节比对。
+ * 二进制文件（含 NUL 字节）按原字节比对。
  */
 async function hash(file) {
   const buf = await readFile(file)
@@ -60,7 +60,7 @@ check(
   pkg.name === localPkg.name && pkg.version === localPkg.version,
   `${pkg.name}@${pkg.version}`,
 )
-check('icon 字段存在且文件存在', pkg.icon === './icon.png' && existsSync(path.join(INSTALLED, 'icon.png')))
+check('未声明自定义图标（使用 DSH 默认图标）', !('icon' in pkg) && !existsSync(path.join(INSTALLED, 'icon.png')))
 const mainFile = path.join(INSTALLED, pkg.main ?? '')
 check('main 指向的文件存在', existsSync(mainFile), pkg.main)
 const patchFile = path.join(INSTALLED, pkg.dsh?.bundle?.patch ?? '')
@@ -88,9 +88,9 @@ check('dist 每个文件都与本地一致', mismatched.length === 0, mismatched
 //
 // 纯文档（README/CHANGELOG）不参与“必须一致”的判定：它们是发布时刻的快照，与“装进去的
 // 代码能不能加载”无关（本轮给仓库 README 加徽章时就触发了这种差异）。但差异照样打印出来，
-// 不搞“悄悄不一致”。代码、配置、图标、package.json、LICENSE 一律严格比对。
+// 不搞“悄悄不一致”。代码、配置、package.json、LICENSE 一律严格比对。
 const DOC_FILES = new Set(['README.md', 'CHANGELOG.md'])
-for (const rel of ['package.json', 'cordis.patch.yml', 'icon.png', 'README.md', 'LICENSE', 'CHANGELOG.md']) {
+for (const rel of ['package.json', 'cordis.patch.yml', 'README.md', 'LICENSE', 'CHANGELOG.md']) {
   const a = path.join(LOCAL, rel)
   const b = path.join(INSTALLED, rel)
   if (!existsSync(a)) continue
