@@ -1,5 +1,5 @@
 /**
- * 设置界面用的配置 schema（7 个配置项，工作表 3.7）。
+ * 设置界面用的配置 schema（13 个配置项，工作表 3.7）。
  *
  * Schemastery 由 DSH 宿主提供：这里声明为 `peerDependencies`（与已装插件 dsh-univer-office 一致——
  * 它的入口 `lib/index.js` 顶部就是 `import z from "@deepseek-ai/schemastery"`）。
@@ -19,6 +19,9 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     researchDepth: z<"quick" | "deep", "quick" | "deep", "defined">;
     memoryEnabled: z<boolean, boolean, "defined">;
     memoryScope: z<"project" | "global", "project" | "global", "defined">;
+    restEnabled: z<boolean, boolean, "defined">;
+    restCloseTime: z<string, string, "defined">;
+    restRecoverTime: z<string, string, "defined">;
 }>>, Schemastery.ObjectT<NoInfer<{
     enabled: z<boolean, boolean, "defined">;
     gateMode: z<"off" | "warn" | "strict" | "ask", "off" | "warn" | "strict" | "ask", "defined">;
@@ -30,4 +33,7 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     researchDepth: z<"quick" | "deep", "quick" | "deep", "defined">;
     memoryEnabled: z<boolean, boolean, "defined">;
     memoryScope: z<"project" | "global", "project" | "global", "defined">;
+    restEnabled: z<boolean, boolean, "defined">;
+    restCloseTime: z<string, string, "defined">;
+    restRecoverTime: z<string, string, "defined">;
 }>>, "plain">;

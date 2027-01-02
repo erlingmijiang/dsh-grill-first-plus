@@ -5,6 +5,7 @@
  * 只有 `configSchema.ts`（设置界面用的 schema）才依赖宿主提供的 `@deepseek-ai/schemastery`。
  */
 import { DEFAULT_BYPASS_KEYWORDS } from './judge/heuristics.js';
+import { normalizeClockTime } from './rest/time.js';
 /** 默认配置（与工作表 3.7 的默认值一致）。 */
 export const DEFAULT_CONFIG = {
     enabled: true,
@@ -17,6 +18,9 @@ export const DEFAULT_CONFIG = {
     memoryScope: 'project',
     researchMode: 'auto',
     researchDepth: 'quick',
+    restEnabled: false,
+    restCloseTime: '23:00',
+    restRecoverTime: '07:00',
 };
 /** 取整并夹到 [min, max]；非法值返回 fallback。 */
 function clampInt(value, min, max, fallback) {
@@ -65,5 +69,8 @@ export function normalizeConfig(raw) {
         memoryScope: pickEnum(input.memoryScope, ['project', 'global'], DEFAULT_CONFIG.memoryScope),
         researchMode: pickEnum(input.researchMode, ['off', 'auto', 'always'], DEFAULT_CONFIG.researchMode),
         researchDepth: pickEnum(input.researchDepth, ['quick', 'deep'], DEFAULT_CONFIG.researchDepth),
+        restEnabled: pickBoolean(input.restEnabled, DEFAULT_CONFIG.restEnabled),
+        restCloseTime: normalizeClockTime(input.restCloseTime, DEFAULT_CONFIG.restCloseTime),
+        restRecoverTime: normalizeClockTime(input.restRecoverTime, DEFAULT_CONFIG.restRecoverTime),
     };
 }

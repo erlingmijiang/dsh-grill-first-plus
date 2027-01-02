@@ -1,5 +1,5 @@
 /**
- * 设置界面用的配置 schema（7 个配置项，工作表 3.7）。
+ * 设置界面用的配置 schema（13 个配置项，工作表 3.7）。
  *
  * Schemastery 由 DSH 宿主提供：这里声明为 `peerDependencies`（与已装插件 dsh-univer-office 一致——
  * 它的入口 `lib/index.js` 顶部就是 `import z from "@deepseek-ai/schemastery"`）。
@@ -43,4 +43,10 @@ export const Config = z.object({
     .union([z.const('project'), z.const('global')])
     .default('project')
     .description('项目层记忆落点：project 写进当前工作区的 .dsh/grill-first/，global 写进插件家目录。'),
+  restEnabled: z.boolean().default(false)
+    .description('休息模式总开关：开启后按设定时间自动休息，会话输入栏的开关可手动开启或结束休息。'),
+  restCloseTime: z.string().default('23:00')
+    .description('自动休息的每日关闭时间（HH:mm，本地时间）。'),
+  restRecoverTime: z.string().default('07:00')
+    .description('每日恢复时间（HH:mm，本地时间）；自动与手动休息都在此时恢复。'),
 })

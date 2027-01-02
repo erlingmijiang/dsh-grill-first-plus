@@ -304,3 +304,36 @@ describe('grill_confirm', () => {
     expect(sessions.get('agent-1')).toBeUndefined()
   })
 })
+
+describe('休息模式工具短路', () => {
+  it('grill_start 直接 clear，grill_confirm 直接 skipped，不改变门禁状态', async () => {
+    const config = { ...DEFAULT_CONFIG, restEnabled: true, memoryEnabled: false }
+    const gates = new GateRegistry()
+    const sessions = new SessionRegistry()
+    const base = {
+      config: () => config,
+      gates,
+      sessions,
+      workspaceRoot: () => workspace,
+      isResting: () => true,
+    }
+    const start = createGrillStartTool(base)
+    const ask = vi.fn(async () => ({ answers: [] }))
+    const confirm = createGrillConfirmTool({ ...base, questions: () => ({ ask }) })
+
+    const startResult = (await start.execute({ task: '帮我做个爬虫' }, execCtx())) as Record<string, unknown>
+    expect(startResult).toMatchObject({
+      verdict: 'clear',
+      skip: true,
+      reason: 'rest-mode',
+      rest_mode: true,
+      gate_state: 'open',
+    })
+    expect(gates.stateOf('agent-1')).toBe('closed')
+
+    const confirmResult = (await confirm.execute({ requirements: '目标：X' }, execCtx())) as Record<string, unknown>
+    expect(confirmResult).toMatchObject({ confirmed: true, skipped: true, reason: 'rest-mode' })
+    expect(ask).not.toHaveBeenCalled()
+    expect(gates.stateOf('agent-1')).toBe('closed')
+  })
+})

@@ -24,6 +24,12 @@ export interface GrillConfig {
     memoryScope: MemoryScope;
     researchMode: 'off' | 'auto' | 'always';
     researchDepth: 'quick' | 'deep';
+    /** 休息模式总开关：夜间暂时停用需求澄清与门禁。 */
+    restEnabled: boolean;
+    /** 自动休息的每日关闭时间（本地时间 HH:mm）。 */
+    restCloseTime: string;
+    /** 恢复时间（本地时间 HH:mm）：自动与手动休息都在此后恢复。 */
+    restRecoverTime: string;
 }
 /** 默认配置（与工作表 3.7 的默认值一致）。 */
 export declare const DEFAULT_CONFIG: GrillConfig;

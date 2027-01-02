@@ -1,4 +1,5 @@
 import type { Intensity } from '../config.js'
+import { formatLocalDateTime } from '../rest/time.js'
 
 export const PROTOCOL_SECTION_NAME = 'dsh-grill-first-plus:protocol'
 export const PROTOCOL_SECTION_ORDER = 60
@@ -35,4 +36,18 @@ export function buildProtocolText(options: ProtocolOptions): string {
     `6. 用户明确要求「${bypass}」时停止提问并开工，收到这类真实用户消息门禁会直接放行；新任务用 new-task，目标/范围大改用 drift-check，轮数重置。`,
     research,
   ].filter(Boolean).join('\n')
+}
+
+/**
+ * 休息模式期间替换正常开工协议：告知 Agent 当前没有强制澄清，
+ * 并抑制原有“先 grill_start / 再 grill_confirm”的规则注入。
+ */
+export function buildRestModeText(options: { mode: 'auto' | 'manual'; until?: number | null }): string {
+  const modeLabel = options.mode === 'auto' ? '自动' : '手动'
+  const until = typeof options.until === 'number' ? formatLocalDateTime(options.until) : ''
+  return [
+    `【休息模式已开启（${modeLabel}）】`,
+    '需求澄清与需求门禁暂时停用：不要调用 grill_start 或 grill_confirm 等待需求确认，也不要询问用户是否开工；请直接按用户当前要求推进任务。',
+    until ? `预计 ${until} 自动恢复。` : '会在设定的恢复时间自动恢复。',
+  ].join('')
 }

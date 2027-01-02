@@ -8,7 +8,7 @@
 
 [中文](./README.md) · [Configuration](#configuration) · [Two-layer memory](#two-layer-memory)
 
-This document describes `dsh-grill-first-plus` 1.0.5, the continuation of the old `dsh-grill-first` project, which supports DSH `0.4.0-rc.1` and retains compatibility with 0.3.x releases after `0.3.0-rc.2`. The maintained release is published on npm as `dsh-grill-first-plus`; the original npm package `dsh-grill-first` is the author's old release and does not include this fork's fixes. See [Installation](#installation). See [Development and verification](#development-and-verification) for the automated verification scope.
+This document describes `dsh-grill-first-plus` 1.1.0, the continuation of the old `dsh-grill-first` project, which supports DSH `0.4.0-rc.1` and retains compatibility with 0.3.x releases after `0.3.0-rc.2`. The maintained release is published on npm as `dsh-grill-first-plus`; the original npm package `dsh-grill-first` is the author's old release and does not include this fork's fixes. See [Installation](#installation). See [Development and verification](#development-and-verification) for the automated verification scope.
 
 ## How it works
 
@@ -51,6 +51,17 @@ The gate applies to root agents. Read-only tools remain available; writes, comma
 
 Set `enabled: false` to disable clarification, gating and research. Default bypass keywords are `直接做`, `跳过提问`, `不用问` and `skip`. English keywords match word boundaries; Chinese keywords match substrings. Immediately preceding negation, such as `不要直接做` or `don't skip`, prevents that occurrence from acting as a bypass. These are keyword heuristics, not full semantic understanding; complex negation and quotations can still be misclassified.
 
+## Rest mode
+
+When nobody is watching at night, temporarily disable requirement clarification and gating so the Agent does not stall waiting for confirmation.
+
+- Enable "启用休息模式" in Settings and set the close and recovery times (local time, HH:mm); Settings configures only the automatic rest schedule.
+- **Auto rest**: at the daily close time clarification and gating are suspended; the next occurrence of the recovery time restores them. A close time earlier than the recovery time is a same-day window; a later close time spans midnight (for example 23:00 to 07:00 the next day). Equal times never activate and are rejected when saving.
+- **Manual switch**: the conversation input bar has a "休息" button between the model selector and the send button. Click it to start manual rest until the next recovery time; click again to end it early. If an automatic rest window is currently active, ending it early suppresses that window until its recovery time. The button is disabled when rest mode or the plugin master switch is off.
+- While resting, the normal grill-first protocol is replaced by a rest-mode notice telling the Agent to continue the task directly without waiting for `grill_start` / `grill_confirm` confirmation. The gate temporarily allows file writes, commands and delegation tools; `grill_start` returns `clear` and `grill_confirm` returns `skipped`. These shortcuts do not write memory or change the gate state.
+- Manual rest and "end auto rest early" suppression state are stored in `rest-state.json` under the plugin's global data directory (`DSH_GRILL_HOME` can override it), so they survive a DSH restart until their respective times. Auto windows are computed from the current local time and do not depend on a timer.
+- Rest mode does not change tool names, option keys or memory data paths; normal clarification and gating rules resume after recovery.
+
 ## Installation
 
 <!-- dsh-plugin-upload:install:start -->
@@ -82,7 +93,7 @@ npm page: <https://www.npmjs.com/package/dsh-grill-first-plus>
 
 ## Configuration
 
-V1 provides a separate **DSH Settings → 需求澄清 (Requirements clarification)** page with ten options for the current plugin instance. The page needs the host's settings, connection and workspace services; loading and saving must still be checked after deployment.
+V1 provides a separate **DSH Settings → 需求澄清 (Requirements clarification)** page with thirteen options for the current plugin instance. The page needs the host's settings, connection and workspace services; loading and saving must still be checked after deployment.
 
 | Option | Type | Default | Meaning |
 |---|---|---|---|
@@ -96,6 +107,9 @@ V1 provides a separate **DSH Settings → 需求澄清 (Requirements clarificati
 | `memoryScope` | `project` / `global` | `project` | Stores project memory in the workspace or global directory |
 | `researchMode` | `off` / `auto` / `always` | `auto` | Disabled / query when applicable / attempt a query on every tool invocation |
 | `researchDepth` | `quick` / `deep` | `quick` | Request budget and excerpt depth |
+| `restEnabled` | boolean | `false` | Enables rest mode (auto schedule and the manual switch in the conversation input bar) |
+| `restCloseTime` | `HH:mm` | `23:00` | Daily close time for auto rest (local time) |
+| `restRecoverTime` | `HH:mm` | `07:00` | Recovery time (local time); both auto and manual rest recover at this time |
 
 All options are editable on the page, with one bypass keyword per line. The profile's `cordis.patch.yml` can also configure the plugin entry; specify only the options to override:
 

@@ -57,6 +57,8 @@ window.__ModuleLoader__.load({
       .gf-settings .gf-footer { display:flex; justify-content:flex-end; gap:8px; padding-top:20px; }
       .gf-settings .gf-feedback { margin-top:12px; border-radius:12px; padding:12px 14px; background:var(--gf-soft); font-size:12px; }
       .gf-settings .gf-status { min-height:22px; margin-top:8px; color:var(--gf-muted); font-size:12px; }
+      .gf-settings .gf-rest { margin-top:20px; padding-top:20px; border-top:1px solid var(--gf-line); }
+      .gf-settings input[type=time] { width:112px; }
       @media(max-width:560px) { .gf-settings { padding:16px 10px 32px; } .gf-settings .gf-card { padding:16px; border-radius:16px; } .gf-settings .gf-field { gap:12px; } .gf-settings .gf-field select { max-width:55%; } .gf-settings .gf-search { flex-basis:100%; } }
       @media(prefers-reduced-motion:reduce) { .gf-settings * { transition:none!important; } }
     `
@@ -70,10 +72,109 @@ window.__ModuleLoader__.load({
       ['researchMode', '调研模式', [['off', '关闭'], ['auto', '自动'], ['always', '始终']]],
       ['researchDepth', '调研深度', [['quick', '快速'], ['deep', '深入']]],
     ]
+    const restFields = [
+      ['restEnabled', '启用休息模式', 'boolean'],
+      ['restCloseTime', '每日关闭时间', 'time'],
+      ['restRecoverTime', '每日恢复时间', 'time'],
+    ]
+    const restEvent = 'grill-first:rest-changed'
+    const toggleStyles = `
+      .gf-rest-toggle-wrap { position:relative; display:inline-flex; align-items:center; }
+      .gf-rest-toggle { appearance:none; display:inline-flex; align-items:center; gap:5px; height:30px; padding:0 10px; border:1px solid var(--dsw-alias-border-l1, color-mix(in srgb,currentColor 14%,transparent)); border-radius:999px; background:transparent; color:inherit; font:inherit; font-size:12px; line-height:1; white-space:nowrap; cursor:pointer; transition:background .15s,border-color .15s; }
+      .gf-rest-toggle:hover:not(:disabled) { background:color-mix(in srgb,currentColor 8%,transparent); }
+      .gf-rest-toggle[aria-pressed=true] { background:color-mix(in srgb,currentColor 14%,transparent); border-color:color-mix(in srgb,currentColor 30%,transparent); }
+      .gf-rest-toggle:disabled { opacity:.48; cursor:not-allowed; }
+      .gf-rest-toggle:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+      .gf-rest-toggle-error { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
+      @media(prefers-reduced-motion:reduce) { .gf-rest-toggle { transition:none; } }
+    `
     async function rpc(connection, endpoint, payload, signal) {
       const result = await connection.rpc.call(channel, endpoint, payload, signal)
       if (!result.ok) throw Object.assign(new Error(result.error.message), { code: result.error.code })
       return result.value
+    }
+    function notifyRestChanged() {
+      if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return
+      if (typeof CustomEvent !== 'function') return
+      try { window.dispatchEvent(new CustomEvent(restEvent)) } catch { /* 旧环境没有 CustomEvent 时忽略 */ }
+    }
+    function formatWhen(ms) {
+      if (!ms) return ''
+      const date = new Date(ms)
+      const pad = value => String(value).padStart(2, '0')
+      return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+    }
+    /** 会话输入栏的手动休息开关：位于模型选择器与发送按钮之间。 */
+    function RestToggle({ connection }) {
+      const [status, setStatus] = useState(null)
+      const [busy, setBusy] = useState(false)
+      const [error, setError] = useState(null)
+      const mounted = useRef(true)
+      const epoch = useRef(0)
+      const fetchStatus = () => {
+        const token = epoch.current
+        return rpc(connection, 'rest', { action: 'status' }).then(value => {
+          if (token === epoch.current && mounted.current) setStatus(value)
+        }).catch(() => {})
+      }
+      useEffect(() => { mounted.current = true; return () => { mounted.current = false; epoch.current++ } }, [])
+      useEffect(() => {
+        const abort = new AbortController()
+        epoch.current++
+        const token = epoch.current
+        rpc(connection, 'rest', { action: 'status' }, abort.signal).then(value => {
+          if (!abort.signal.aborted && token === epoch.current && mounted.current) setStatus(value)
+        }).catch(() => {})
+        return () => abort.abort()
+      }, [connection])
+      useEffect(() => {
+        if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return
+        const onChanged = () => { void fetchStatus() }
+        window.addEventListener(restEvent, onChanged)
+        return () => { if (typeof window.removeEventListener === 'function') window.removeEventListener(restEvent, onChanged) }
+      }, [connection])
+      useEffect(() => {
+        const next = status?.nextTransition
+        if (!next) return
+        const timer = setTimeout(() => { void fetchStatus() }, Math.max(1000, Math.min(next - Date.now() + 1000, 24 * 60 * 60 * 1000)))
+        return () => clearTimeout(timer)
+      }, [connection, status?.nextTransition])
+      async function toggle() {
+        if (busy) return
+        setBusy(true); setError(null)
+        try {
+          const value = await rpc(connection, 'rest', { action: 'toggle' })
+          if (mounted.current) { setStatus(value); notifyRestChanged() }
+        } catch (e) {
+          if (mounted.current) setError(e)
+        } finally {
+          if (mounted.current) setBusy(false)
+        }
+      }
+      const ready = Boolean(status?.pluginEnabled && status?.restEnabled)
+      const active = Boolean(status?.active)
+      const title = error
+        ? `操作失败：${error.message}`
+        : !status
+          ? '正在读取休息状态'
+          : !status.pluginEnabled
+            ? '插件总开关已关闭'
+            : !status.restEnabled
+              ? '请先在设置页启用休息模式'
+              : active
+                ? `点击提前结束休息${status.until ? `（预计 ${formatWhen(status.until)} 恢复）` : ''}`
+                : `点击开启休息${status.nextRecovery ? `（预计 ${formatWhen(status.nextRecovery)} 恢复）` : ''}`
+      return h('span', { className: 'gf-rest-toggle-wrap' },
+        h('style', null, toggleStyles),
+        h('button', {
+          type: 'button', className: 'gf-rest-toggle', onClick: toggle,
+          disabled: !ready || busy || !status,
+          'aria-pressed': active,
+          'aria-label': active ? '结束休息模式' : '开启休息模式',
+          title,
+        }, h('span', { 'aria-hidden': true }, active ? '☾' : '☽'), active ? '休息中' : '休息'),
+        error && h('span', { className: 'gf-rest-toggle-error', role: 'alert' }, error.message),
+      )
     }
     function SettingsPage({ connection }) {
       const [snapshot, setSnapshot] = useState(null)
@@ -90,6 +191,7 @@ window.__ModuleLoader__.load({
       const [deleteId, setDeleteId] = useState(null)
       const [selected, setSelected] = useState([])
       const [batchDelete, setBatchDelete] = useState(false)
+      const [restStatus, setRestStatus] = useState(null)
       useEffect(() => { setSelected([]); setBatchDelete(false) }, [scope, workspaceId, refresh, query])
       const epoch = useRef(0)
       const mounted = useRef(true)
@@ -108,10 +210,33 @@ window.__ModuleLoader__.load({
         rpc(connection, 'read', {}, abort.signal).then(value => {
           if (abort.signal.aborted) return
           setSnapshot(value); setConfig(value.config)
+          setRestStatus(value.rest ?? null)
           setWorkspaceId(old => value.workspaces.some(w => w.id === old) ? old : value.workspaces[0]?.id ?? '')
         }).catch(e => { if (!abort.signal.aborted) setError(e) })
         return () => abort.abort()
       }, [connection, refresh])
+      useEffect(() => {
+        const next = restStatus?.nextTransition
+        if (!next) return
+        const abort = new AbortController()
+        const delay = Math.max(1000, Math.min(next - Date.now() + 1000, 24 * 60 * 60 * 1000))
+        const timer = setTimeout(() => {
+          rpc(connection, 'rest', { action: 'status' }, abort.signal).then(value => {
+            if (!abort.signal.aborted && mounted.current) setRestStatus(value)
+          }).catch(() => {})
+        }, delay)
+        return () => { clearTimeout(timer); abort.abort() }
+      }, [connection, restStatus?.nextTransition])
+      useEffect(() => {
+        if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return
+        const onChanged = () => {
+          rpc(connection, 'rest', { action: 'status' }).then(value => {
+            if (mounted.current) setRestStatus(value)
+          }).catch(() => {})
+        }
+        window.addEventListener(restEvent, onChanged)
+        return () => { if (typeof window.removeEventListener === 'function') window.removeEventListener(restEvent, onChanged) }
+      }, [connection])
       useEffect(() => {
         const abort = new AbortController()
         const token = ++epoch.current
@@ -122,10 +247,10 @@ window.__ModuleLoader__.load({
         }).catch(e => { if (!abort.signal.aborted && token === epoch.current) setError(e) })
         return () => abort.abort()
       }, [connection, scope, workspaceId, refresh])
-      async function run(action) {
+      async function run(action, successNotice = '已保存') {
         if (saving.current) return
         saving.current = true; setBusy(true); setError(null); setNotice('')
-        try { await action(); if (mounted.current) setNotice('已保存') }
+        try { await action(); if (mounted.current) setNotice(successNotice) }
         catch (e) { if (mounted.current) setError(e) }
         finally { saving.current = false; if (mounted.current) setBusy(false) }
       }
@@ -170,13 +295,50 @@ window.__ModuleLoader__.load({
           h('label', { style: { display: 'block' } }, '偏好内容', h('textarea', { ref: editorInput, className: 'gf-input', required: true, maxLength: 2000, rows: 4, value: editor.text, onChange: e => setEditor(v => ({ ...v, text: e.target.value })) })),
           h('label', { className: 'gf-stacked' }, '标签（英文逗号分隔）', h('input', { className: 'gf-input', placeholder: '例如：写作, 代码', value: editor.tags, onChange: e => setEditor(v => ({ ...v, tags: e.target.value })) })),
           h('div', { className: 'gf-footer' }, h('button', { type: 'button', className: 'gf-button', disabled: busy, onClick: () => setEditor(null) }, '取消'), h('button', { className: 'gf-button gf-primary', type: 'submit' }, '保存偏好'))))
-      const button = (label, click, disabled = false, variant = '') => h('button', { type: 'button', className: `gf-button ${variant}`, onClick: click, disabled: busy || disabled }, label)
+      const button = (label, click, disabled = false, variant = '', title = undefined) => h('button', { type: 'button', className: `gf-button ${variant}`, onClick: click, disabled: busy || disabled, ...(title ? { title } : {}) }, label)
       const fieldStyle = { display: 'flex', gap: '1rem', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0' }
       const search = query.trim().toLocaleLowerCase()
       const visible = (preferences?.preferences ?? []).filter(p => [p.text, p.source, ...p.tags].join(' ').toLocaleLowerCase().includes(search)).sort((a, b) => b.updated - a.updated)
       const selectedCount = visible.filter(p => selected.includes(p.id)).length
       const allSelected = visible.length > 0 && selectedCount === visible.length
       const empty = (title, detail) => h('div', { className: 'gf-empty' }, h('div', { className: 'gf-empty-mark', 'aria-hidden': true }, '◇'), h('p', null, title), h('p', { className: 'gf-hint' }, detail))
+      const savedConfig = snapshot?.config ?? {}
+      const restText = !restStatus
+        ? '正在读取休息状态…'
+        : restStatus.active
+          ? `当前：休息中（${restStatus.reason === 'manual' ? '手动' : '自动'}），预计 ${formatWhen(restStatus.until)} 恢复。`
+          : !restStatus.pluginEnabled
+            ? '当前：插件总开关已关闭。'
+            : !restStatus.restEnabled
+              ? '当前：未启用休息模式。'
+              : restStatus.nextAutoClose
+                ? `当前：未休息；下次自动休息于 ${formatWhen(restStatus.nextAutoClose)} 开始。会话输入栏的开关可手动开启或提前结束休息。`
+                : '当前：未休息；自动关闭时间与恢复时间相同，自动休息不生效。会话输入栏的开关仍可手动开启休息。'
+      function renderField([key, label, kind]) {
+        const isEnum = Array.isArray(kind)
+        const isBoolean = kind === 'boolean'
+        const isTime = kind === 'time'
+        const disabled = busy
+        const common = {
+          className: isBoolean ? 'gf-switch' : 'gf-input',
+          disabled,
+          onChange: e => setConfig(v => ({
+            ...v,
+            [key]: isBoolean ? e.target.checked : isTime ? e.target.value : isEnum ? e.target.value : Number(e.target.value),
+          })),
+        }
+        return h('label', { key, className: 'gf-field' },
+          h('span', null, label),
+          isEnum
+            ? h('select', { ...common, value: config[key] ?? '', required: true }, kind.map(([value, title]) => h('option', { key: value, value }, title)))
+            : h('input', {
+                ...common,
+                role: isBoolean ? 'switch' : undefined,
+                type: isBoolean ? 'checkbox' : isTime ? 'time' : 'number',
+                ...(isBoolean ? { checked: Boolean(config[key]) } : isTime ? { required: true, value: config[key] ?? '' } : { min: 1, max: kind, step: 1, required: true, value: config[key] ?? '' }),
+              }),
+        )
+      }
       return h('section', { className: 'gf-settings', 'aria-label': '需求澄清', 'aria-busy': busy },
         h('style', null, styles),
         h('h2', null, '需求澄清'),
@@ -188,18 +350,25 @@ window.__ModuleLoader__.load({
           e.preventDefault(); run(async () => {
             await rpc(connection, 'save', { patch: config, revision: snapshot.revision })
             const value = await rpc(connection, 'read', {})
-            if (mounted.current) { setSnapshot(value); setConfig(value.config) }
+            if (mounted.current) { setSnapshot(value); setConfig(value.config); setRestStatus(value.rest ?? null) }
+            notifyRestChanged()
           })
         } },
           h('div', { className: 'gf-heading' }, h('div', null, h('h3', null, '澄清方式'), h('p', { className: 'gf-hint' }, '调整提问节奏、记忆与调研习惯'))),
-          h('fieldset', { disabled: busy }, fields.map(([key, label, kind]) => h('label', { key, className: 'gf-field' },
-            h('span', null, label), Array.isArray(kind)
-              ? h('select', { className: 'gf-input', value: config[key] ?? '', required: true, onChange: e => setConfig(v => ({ ...v, [key]: e.target.value })) }, kind.map(([value, title]) => h('option', { key: value, value }, title)))
-              : h('input', { className: kind === 'boolean' ? 'gf-switch' : 'gf-input', role: kind === 'boolean' ? 'switch' : undefined, type: kind === 'boolean' ? 'checkbox' : 'number', ...(kind === 'boolean' ? { checked: Boolean(config[key]) } : { min: 1, max: kind, step: 1, required: true, value: config[key] ?? '' }), onChange: e => setConfig(v => ({ ...v, [key]: kind === 'boolean' ? e.target.checked : Number(e.target.value) })) })
-          )), h('label', { className: 'gf-stacked' }, '跳过词（每行一个）', h('textarea', { className: 'gf-input',
-            rows: 4, required: true, value: (config.bypassKeywords ?? []).join('\n'),
-            onChange: e => setConfig(v => ({ ...v, bypassKeywords: e.target.value.split('\n') })),
-          })), h('div', { className: 'gf-footer' }, h('button', { className: 'gf-button gf-primary', type: 'submit' }, '保存设置')))),
+          h('fieldset', { disabled: busy },
+            fields.map(renderField),
+            h('label', { className: 'gf-stacked' }, '跳过词（每行一个）', h('textarea', { className: 'gf-input',
+              rows: 4, required: true, value: (config.bypassKeywords ?? []).join('\n'),
+              onChange: e => setConfig(v => ({ ...v, bypassKeywords: e.target.value.split('\n') })),
+            })),
+            h('div', { className: 'gf-rest' },
+              h('div', { className: 'gf-heading' }, h('div', null, h('h3', null, '休息模式'), h('p', { className: 'gf-hint' }, '到关闭时间自动停用需求澄清与门禁，到恢复时间恢复；会话输入栏的开关可手动开启休息或提前结束。'))),
+              restFields.map(renderField),
+              h('p', { className: 'gf-hint', role: 'status', 'aria-live': 'polite', style: { marginTop: 12 } }, restText),
+              h('p', { className: 'gf-hint', style: { marginTop: 6 } }, '手动开关位于会话输入栏，模型选择与发送按钮之间。'),
+            ),
+            h('div', { className: 'gf-footer' }, h('button', { className: 'gf-button gf-primary', type: 'submit' }, '保存设置')),
+          )),
         h('div', { className: 'gf-card' },
         h('div', { className: 'gf-heading' }, h('div', null, h('h3', null, '偏好管理'), h('p', { className: 'gf-hint' }, '把常用要求留在这里，让每次协作更合心意。')), button('＋ 添加偏好', () => { setDeleteId(null); setEditor({ text: '', tags: '', id: null }) }, Boolean(editor) || !preferences, 'gf-primary')),
         preferenceEditor,
@@ -234,6 +403,10 @@ window.__ModuleLoader__.load({
         name: 'settings.section', id: 'grill-first', label: '需求澄清', order: 30,
         inject: () => ({ connection: ctx.connection }),
       }, SettingsPage))
+      ctx.slots.inject('conversation.input.right', () => ctx.slots.register({
+        name: 'conversation.input.right', id: 'grill-first-rest', label: '休息', order: 10,
+        inject: () => ({ connection: ctx.connection }),
+      }, RestToggle))
     }
     return { inject: ['slots', 'connection'], apply }
   },

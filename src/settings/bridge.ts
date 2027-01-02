@@ -1,6 +1,9 @@
 import type { GrillContext } from '../types.js'
 import { listPreferences, mutatePreference, type PreferenceMutation } from '../memory/store.js'
 import { stat } from 'node:fs/promises'
+import { normalizeConfig } from '../config.js'
+import type { RestModeService } from '../rest/index.js'
+import { clockTimeToMinutes, normalizeClockTime } from '../rest/time.js'
 
 export const SETTINGS_CHANNEL = '/dsh-grill-first-plus-settings'
 /** Existing Connection RPC extension; this channel is never registered as an LLM tool. */
@@ -35,6 +38,8 @@ export interface SettingsBridgeOptions {
   namespace: string | (() => string)
   projectScope?: () => 'project' | 'global'
   settings?: Settings
+  /** 休息模式控制器；由插件入口注入，设置页与输入栏开关通过 RPC 查询状态或切换休息。 */
+  rest?: RestModeService
 }
 function invalid(message: string): never { throw Object.assign(new Error(message), { code: 'INVALID_INPUT' }) }
 function object(value: unknown): Record<string, unknown> {
@@ -83,16 +88,23 @@ export function validateSettingsPatch(value: unknown): Record<string, unknown> {
     intensity: ['gentle', 'standard', 'grill'], gateMode: ['off', 'warn', 'strict', 'ask'],
     memoryScope: ['project', 'global'], researchMode: ['off', 'auto', 'always'], researchDepth: ['quick', 'deep'],
   }
-  keys(patch, ['enabled', 'memoryEnabled', 'maxRounds', 'maxQuestionsPerRound', 'bypassKeywords', ...Object.keys(enums)])
+  const timeKeys = new Set(['restCloseTime', 'restRecoverTime'])
+  keys(patch, ['enabled', 'memoryEnabled', 'restEnabled', 'maxRounds', 'maxQuestionsPerRound', 'bypassKeywords', ...Object.keys(enums), ...Array.from(timeKeys)])
+  const normalized: Record<string, unknown> = { ...patch }
   for (const [key, value] of Object.entries(patch)) {
     if (key === 'bypassKeywords') {
       if (!Array.isArray(value) || value.length < 1 || value.length > 50 || value.some(item => typeof item !== 'string' || !item.trim() || item.length > 100)) invalid('跳过词须为1至50个非空短词')
-    } else if (key === 'enabled' || key === 'memoryEnabled') { if (typeof value !== 'boolean') invalid(`${key} 必须是布尔值`) }
+    } else if (key === 'enabled' || key === 'memoryEnabled' || key === 'restEnabled') {
+      if (typeof value !== 'boolean') invalid(`${key} 必须是布尔值`)
+    }
     else if (key === 'maxRounds' || key === 'maxQuestionsPerRound') {
       if (!Number.isInteger(value) || (value as number) < 1 || (value as number) > (key === 'maxRounds' ? 10 : 6)) invalid(`${key} 超出范围`)
+    } else if (timeKeys.has(key)) {
+      if (typeof value !== 'string' || clockTimeToMinutes(value) === null) invalid(`${key} 须为 HH:mm 格式的时间`)
+      normalized[key] = normalizeClockTime(value, '')
     } else if (typeof value !== 'string' || !enums[key]?.includes(value)) invalid(`${key} 选项无效`)
   }
-  return { ...patch }
+  return normalized
 }
 export function validateMutation(value: unknown): PreferenceMutation {
   const data = object(value)
@@ -138,13 +150,17 @@ export function createSettingsHandler(_connection: Connection, settings: Setting
         keys(data, [])
         const current = descriptor()
         // Only expose the fields managed by this page, not other plugin internals.
-        const config = Object.fromEntries(Object.entries(object(current.value)).filter(([key]) => ['enabled', 'intensity', 'gateMode', 'maxRounds', 'maxQuestionsPerRound', 'memoryEnabled', 'memoryScope', 'researchMode', 'researchDepth', 'bypassKeywords'].includes(key)))
-        value = { config, revision: current.revision, workspaces: workspaces.list().map(({ id, title }) => ({ id, title })) }
+        const config = Object.fromEntries(Object.entries(object(current.value)).filter(([key]) => ['enabled', 'intensity', 'gateMode', 'maxRounds', 'maxQuestionsPerRound', 'memoryEnabled', 'memoryScope', 'researchMode', 'researchDepth', 'bypassKeywords', 'restEnabled', 'restCloseTime', 'restRecoverTime'].includes(key)))
+        value = { config, revision: current.revision, workspaces: workspaces.list().map(({ id, title }) => ({ id, title })), rest: options.rest?.status() ?? null }
       } else if (endpoint === 'save') {
         keys(data, ['patch', 'revision'])
         if (!Number.isInteger(data.revision) || (data.revision as number) < 0) invalid('配置 revision 无效')
-        if (descriptor().revision !== data.revision) throw Object.assign(new Error('设置已被其他页面修改，请重新载入'), { code: 'REVISION_CONFLICT' })
-        await settings.update(namespace(), validateSettingsPatch(data.patch), data.revision as number)
+        const current = descriptor()
+        if (current.revision !== data.revision) throw Object.assign(new Error('设置已被其他页面修改，请重新载入'), { code: 'REVISION_CONFLICT' })
+        const patch = validateSettingsPatch(data.patch)
+        const merged = normalizeConfig({ ...object(current.value), ...patch })
+        if (merged.restEnabled && merged.restCloseTime === merged.restRecoverTime) invalid('休息模式的关闭时间与恢复时间不能相同')
+        await settings.update(namespace(), patch, data.revision as number)
         value = { saved: true }
       } else if (endpoint === 'preferences' || endpoint === 'mutate') {
         keys(data, endpoint === 'preferences' ? ['scope', 'workspaceId'] : ['scope', 'workspaceId', 'mutation'])
@@ -159,6 +175,12 @@ export function createSettingsHandler(_connection: Connection, settings: Setting
         value = endpoint === 'preferences'
           ? await listPreferences(root, data.scope, options.projectScope?.() ?? 'project')
           : await mutatePreference(root, data.scope, validateMutation(data.mutation), options.projectScope?.() ?? 'project')
+      } else if (endpoint === 'rest') {
+        keys(data, ['action'])
+        if (!options.rest) throw Object.assign(new Error('休息模式服务不可用'), { code: 'REST_UNAVAILABLE' })
+        if (data.action === 'status') value = options.rest.status()
+        else if (data.action === 'toggle') value = options.rest.toggle()
+        else invalid('未知休息模式操作')
       } else invalid('未知设置操作')
       return { ok: true, value }
     } catch (error) {

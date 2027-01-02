@@ -11,6 +11,8 @@ import type { SessionRegistry } from './sessions.js';
 /** 工具依赖（由 index.ts 装配注入）。 */
 export interface GrillStartDeps {
     config: () => GrillConfig;
+    /** 休息模式：为 true 时直接 clear，不触发澄清。 */
+    isResting?: () => boolean;
     gates: GateRegistry;
     sessions: SessionRegistry;
     /** 解析当前会话的工作区根目录（项目层记忆落点）。 */
@@ -46,6 +48,8 @@ export interface GrillStartResult {
     confirmation_required?: boolean;
     /** 当前运行的插件版本（取自 package.json）：用于确认改动是否已随重启生效。 */
     version?: string;
+    /** true=当前处于休息模式，澄清与门禁临时停用。 */
+    rest_mode?: boolean;
 }
 /** 把对象包成"回灌给模型的文本块"。 */
 export declare function textOutput(schema: Record<string, unknown>): ToolDefinition['output'];

@@ -81,6 +81,11 @@ export interface GateOptions {
      * open = explicit skip keyword, close = new task, keep = follow-up/inquiry.
      */
     classifyMessage?: (text: string) => 'open' | 'close' | 'keep';
+    /**
+     * 休息模式：仅在工具执行前临时放行，不修改门禁状态。
+     * 恢复时间到达后自动失效，原有门禁状态继续生效。
+     */
+    isResting?: () => boolean;
 }
 /**
  * 把门禁挂到宿主事件上：`tools/pre-execute` 拦截 + `agent/inbox/inserted` 重置。

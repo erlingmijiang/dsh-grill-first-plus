@@ -1,5 +1,6 @@
 import type { GrillContext } from '../types.js';
 import { type PreferenceMutation } from '../memory/store.js';
+import type { RestModeService } from '../rest/index.js';
 export declare const SETTINGS_CHANNEL = "/dsh-grill-first-plus-settings";
 /** Existing Connection RPC extension; this channel is never registered as an LLM tool. */
 export interface BrowserPeer {
@@ -58,6 +59,8 @@ export interface SettingsBridgeOptions {
     namespace: string | (() => string);
     projectScope?: () => 'project' | 'global';
     settings?: Settings;
+    /** 休息模式控制器；由插件入口注入，设置页与输入栏开关通过 RPC 查询状态或切换休息。 */
+    rest?: RestModeService;
 }
 export declare function validateSettingsPatch(value: unknown): Record<string, unknown>;
 export declare function validateMutation(value: unknown): PreferenceMutation;

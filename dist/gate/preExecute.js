@@ -197,6 +197,8 @@ export function isRootAgent(ctx, agentId) {
  */
 export function registerGate(ctx, gates, options) {
     ctx.on('tools/pre-execute', async (exec, next) => {
+        if (options.isResting?.())
+            return next();
         const agentId = exec?.agent?.id ?? '';
         if (options.mode !== 'off' && agentId !== '' && isRootAgent(ctx, agentId)) {
             const state = gates.stateOf(agentId);

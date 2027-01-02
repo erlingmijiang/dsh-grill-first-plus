@@ -225,6 +225,11 @@ export interface GateOptions {
    * open = explicit skip keyword, close = new task, keep = follow-up/inquiry.
    */
   classifyMessage?: (text: string) => 'open' | 'close' | 'keep'
+  /**
+   * 休息模式：仅在工具执行前临时放行，不修改门禁状态。
+   * 恢复时间到达后自动失效，原有门禁状态继续生效。
+   */
+  isResting?: () => boolean
 }
 
 /**
@@ -235,6 +240,7 @@ export interface GateOptions {
  */
 export function registerGate(ctx: GrillContext, gates: GateRegistry, options: GateOptions): void {
   ctx.on('tools/pre-execute', async (exec: ToolRunContext, next: () => Promise<PreToolDecision>) => {
+    if (options.isResting?.()) return next()
     const agentId = exec?.agent?.id ?? ''
     if (options.mode !== 'off' && agentId !== '' && isRootAgent(ctx, agentId)) {
       const state = gates.stateOf(agentId)

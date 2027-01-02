@@ -78,7 +78,11 @@ export declare function emptyGlobal(): GlobalMemory;
 export declare function emptyProject(): ProjectMemory;
 export declare function emptySnapshot(): MemorySnapshot;
 export declare function resolveWorkspace(workspaceRoot?: string): string;
+/** 插件全局数据目录（DSH_GRILL_HOME 可覆盖；默认 ~/.dsh/grill-first）。 */
+export declare function grillDataDir(): string;
 export declare function globalMemoryPath(): string;
+/** 手动休息状态文件；独立于记忆文件，memoryEnabled=false 时仍生效。 */
+export declare function restStatePath(): string;
 export declare function projectMemoryPath(workspaceRoot?: string, scope?: ProjectScope): string;
 /** 兼容旧读取的容错；管理读取和所有写入则传播错误，避免把坏文件覆盖为空。 */
 export declare function loadMemory(workspaceRoot?: string, scope?: ProjectScope): Promise<MemorySnapshot>;

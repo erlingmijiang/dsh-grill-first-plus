@@ -1,11 +1,27 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect } from 'vitest'
 import { apply } from '../src/index.js'
 import type { GrillContext } from '../src/types.js'
+import { DEFAULT_CONFIG } from '../src/config.js'
+import { RestModeService } from '../src/rest/index.js'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { createSettingsHandler, type BrowserPeer, type Connection, type Settings } from '../src/settings/bridge.js'
 import { createConfigurationSettings } from '../src/settings/configuration.js'
+
+let testHome: string
+const originalHome = process.env.DSH_GRILL_HOME
+
+beforeEach(async () => {
+  testHome = await mkdtemp(path.join(tmpdir(), 'grill-settings-home-'))
+  process.env.DSH_GRILL_HOME = testHome
+})
+
+afterEach(async () => {
+  if (originalHome === undefined) delete process.env.DSH_GRILL_HOME
+  else process.env.DSH_GRILL_HOME = originalHome
+  await rm(testHome, { recursive: true, force: true })
+})
 
 describe('settings owner bridge', () => {
   it('mounts transport before its own entry becomes active and resolves settings at request time', async () => {
@@ -72,6 +88,9 @@ describe('settings owner bridge', () => {
     const f = await fixture()
     try {
       expect(await f.call('save', { revision: 1, patch: { maxRounds: 999 } })).toMatchObject({ ok: false, error: { code: 'INVALID_INPUT' } })
+      expect(await f.call('save', { revision: 1, patch: { restCloseTime: '25:00' } })).toMatchObject({ ok: false, error: { code: 'INVALID_INPUT' } })
+      expect(await f.call('save', { revision: 1, patch: { restMode: 'night' } })).toMatchObject({ ok: false, error: { code: 'INVALID_INPUT' } })
+      expect(await f.call('save', { revision: 1, patch: { restEnabled: true, restCloseTime: '23:00', restRecoverTime: '23:00' } })).toMatchObject({ ok: false, error: { code: 'INVALID_INPUT' } })
       expect(await f.call('save', { revision: 1, patch: { enabled: false } })).toMatchObject({ ok: true })
       expect(await f.call('save', { revision: 1, patch: { enabled: true } })).toMatchObject({ ok: false, error: { code: 'REVISION_CONFLICT' } })
       expect(await f.call('read', {})).toMatchObject({ ok: true, value: { config: { enabled: false }, revision: 2, workspaces: [{ id: 'registered', title: '项目' }] } })
@@ -120,6 +139,63 @@ describe('settings owner bridge', () => {
     expect(settings.describe()).toMatchObject([
       { ns: 'entry:test', value: { enabled: true, gateMode: 'strict', maxRounds: 4 } },
     ])
+  })
+
+  it('reads rest status and toggles manual rest until next recovery', async () => {
+    const now = new Date(2027, 0, 2, 23, 30).getTime()
+    const config = {
+      ...DEFAULT_CONFIG,
+      enabled: true,
+      restEnabled: true,
+      restRecoverTime: '07:00',
+    }
+    const rest = new RestModeService({ config: () => config, now: () => now })
+    const owner: BrowserPeer = { principal: { kind: 'owner' } }
+    const connection: Connection = { browserPeer: owner, rpc: { handle: () => async () => {} } }
+    const settings: Settings = {
+      describe: () => [{ ns: 'entry:test', revision: 1, value: config }],
+      update: async () => {},
+    }
+    const registry = { list: () => [], get: () => undefined }
+    const handler = createSettingsHandler(connection, settings, registry, { namespace: 'entry:test', rest })
+    const call = (endpoint: string, payload: unknown, peer = owner) => handler(endpoint, payload, new AbortController().signal, peer)
+
+    await expect(call('read', {})).resolves.toMatchObject({
+      ok: true,
+      value: {
+        config: { restEnabled: true, restCloseTime: '23:00', restRecoverTime: '07:00' },
+        rest: {
+          active: true,
+          reason: 'auto',
+          restEnabled: true,
+          until: new Date(2027, 0, 3, 7, 0).getTime(),
+          nextRecovery: new Date(2027, 0, 3, 7, 0).getTime(),
+        },
+      },
+    })
+    // 自动时段内点击开关：提前结束休息，并把该自动时段抑制到恢复时间。
+    await expect(call('rest', { action: 'toggle' })).resolves.toMatchObject({
+      ok: true,
+      value: {
+        active: false,
+        reason: null,
+        autoActive: false,
+        autoSuppressed: true,
+        autoSuppressedUntil: new Date(2027, 0, 3, 7, 0).getTime(),
+      },
+    })
+    await expect(call('rest', { action: 'toggle' })).resolves.toMatchObject({
+      ok: true,
+      value: {
+        active: true,
+        reason: 'manual',
+        until: new Date(2027, 0, 3, 7, 0).getTime(),
+        autoSuppressed: false,
+        manualUntil: new Date(2027, 0, 3, 7, 0).getTime(),
+      },
+    })
+    await expect(call('rest', { action: 'status' })).resolves.toMatchObject({ ok: true, value: { active: true, reason: 'manual' } })
+    await expect(call('rest', { action: 'toggle' }, { principal: { kind: 'anonymous' } })).resolves.toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } })
   })
   it('persists preference CRUD and prevents arbitrary paths, forged sources, and stale mutations', async () => {
     const f = await fixture()

@@ -104,7 +104,7 @@ export function createGrillConfirmTool(deps) {
     const fallback = new Map();
     return {
         name: 'grill_confirm',
-        description: '把整理好的中文需求清单交给用户确认（grill-first 插件）。调用后会弹出确认卡；在返回用户确认前门禁仍关闭，不要先尝试其他变更类工具。用户确认后门禁放行并写入两层记忆；用户选"要改"或输入修改意见时返回 feedback，据此修订后再次调用。',
+        description: '把整理好的中文需求清单交给用户确认（grill-first 插件）。调用后会弹出确认卡；在返回用户确认前门禁仍关闭，不要先尝试其他变更类工具。用户确认后门禁放行并写入两层记忆；用户选"要改"或输入修改意见时返回 feedback，据此修订后再次调用。休息模式开启时直接返回 skipped，不弹确认卡。',
         parameters: PARAMETERS,
         output: textOutput(OUTPUT_SCHEMA),
         isConcurrencySafe: () => false,
@@ -118,6 +118,14 @@ export function createGrillConfirmTool(deps) {
                 : [];
             if (!config.enabled) {
                 return { confirmed: true, skipped: true, reason: 'disabled' };
+            }
+            if (deps.isResting?.()) {
+                return {
+                    confirmed: true,
+                    skipped: true,
+                    reason: 'rest-mode',
+                    instructions: '休息模式开启中：无需需求确认，直接执行用户任务。',
+                };
             }
             const previousGateRevision = deps.gates.revisionOf(agentId);
             deps.gates.close(agentId);

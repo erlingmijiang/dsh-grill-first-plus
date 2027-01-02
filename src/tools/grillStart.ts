@@ -15,6 +15,8 @@ import type { SessionRegistry } from './sessions.js'
 /** 工具依赖（由 index.ts 装配注入）。 */
 export interface GrillStartDeps {
   config: () => GrillConfig
+  /** 休息模式：为 true 时直接 clear，不触发澄清。 */
+  isResting?: () => boolean
   gates: GateRegistry
   sessions: SessionRegistry
   /** 解析当前会话的工作区根目录（项目层记忆落点）。 */
@@ -46,6 +48,8 @@ export interface GrillStartResult {
   confirmation_required?: boolean
   /** 当前运行的插件版本（取自 package.json）：用于确认改动是否已随重启生效。 */
   version?: string
+  /** true=当前处于休息模式，澄清与门禁临时停用。 */
+  rest_mode?: boolean
 }
 
 /** 把对象包成"回灌给模型的文本块"。 */
@@ -83,6 +87,7 @@ const OUTPUT_SCHEMA: Record<string, unknown> = {
     verdict: { type: 'string', enum: ['clear', 'needs-clarification'] },
     skip: { type: 'boolean', description: 'true=无需提问，直接开工' },
     reason: { type: 'string' },
+    rest_mode: { type: 'boolean', description: 'true=当前处于休息模式，澄清暂时停用' },
     score: { type: 'number', description: '需求完整度打分（0-100）' },
     memory_context: { type: 'string', description: '两层记忆的紧凑摘要，可先向用户呈现' },
     focus_hints: { type: 'array', items: { type: 'string' }, description: '建议的追问方向' },
@@ -108,7 +113,7 @@ export function createGrillStartTool(deps: GrillStartDeps): ToolDefinition {
   return {
     name: 'grill_start',
     description:
-      '开工前的需求判定（grill-first 插件）。任何新任务开始前先调用一次，把任务原文传进来：返回 verdict=clear 才可直接开工；返回 needs-clarification 时门禁已关闭，写文件/命令/委派类工具都会被拒绝，不要先尝试工具。若当前信息足以写出目标/范围/约束/验收标准（可标假设），直接整理四段清单调用 grill_confirm；确有影响方案的歧义才按 focus_hints 用 ask_user_question 追问，问清后再调用 grill_confirm。',
+      '开工前的需求判定（grill-first 插件）。任何新任务开始前先调用一次，把任务原文传进来：返回 verdict=clear 才可直接开工；返回 needs-clarification 时门禁已关闭，写文件/命令/委派类工具都会被拒绝，不要先尝试工具。若当前信息足以写出目标/范围/约束/验收标准（可标假设），直接整理四段清单调用 grill_confirm；确有影响方案的歧义才按 focus_hints 用 ask_user_question 追问，问清后再调用 grill_confirm。休息模式开启时直接返回 clear，无需确认。',
     parameters: PARAMETERS,
     output: textOutput(OUTPUT_SCHEMA),
     isConcurrencySafe: () => false,
@@ -121,6 +126,18 @@ export function createGrillStartTool(deps: GrillStartDeps): ToolDefinition {
 
       if (!config.enabled) {
         return { verdict: 'clear', skip: true, reason: 'disabled', version: PLUGIN_VERSION }
+      }
+      if (deps.isResting?.()) {
+        return {
+          verdict: 'clear',
+          skip: true,
+          reason: 'rest-mode',
+          gate_state: 'open',
+          mode,
+          rest_mode: true,
+          hint: '休息模式开启中：无需需求确认，直接执行用户任务。',
+          version: PLUGIN_VERSION,
+        }
       }
       if (task === '') {
         return {

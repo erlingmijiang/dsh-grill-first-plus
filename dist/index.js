@@ -8,23 +8,25 @@ import { normalizeConfig } from './config.js';
 import { judgeTask } from './judge/heuristics.js';
 import { Config } from './configSchema.js';
 import { GateRegistry, registerGate } from './gate/preExecute.js';
-import { PROTOCOL_SECTION_NAME, PROTOCOL_SECTION_ORDER, buildProtocolText } from './prompt/protocol.js';
+import { PROTOCOL_SECTION_NAME, PROTOCOL_SECTION_ORDER, buildProtocolText, buildRestModeText } from './prompt/protocol.js';
 import { createGrillConfirmTool } from './tools/grillConfirm.js';
 import { createGrillStartTool } from './tools/grillStart.js';
 import { createGrillResearchTool } from './tools/grillResearch.js';
 import { SessionRegistry } from './tools/sessions.js';
+import { RestModeService } from './rest/index.js';
 import { installSettingsBridge } from './settings/bridge.js';
 import { createConfigurationSettings } from './settings/configuration.js';
 import { resolveWorkspaceRoot } from './workspace.js';
+import { restStatePath } from './memory/store.js';
 /** 插件名。 */
 export const name = 'dsh-grill-first-plus';
 /** 硬依赖：工具注册服务（缺失则插件不挂载）。 */
 export const inject = ['tools'];
-/** 设置界面用的配置 schema（7 个配置项）。 */
+/** 设置界面用的配置 schema（13 个配置项）。 */
 export { Config };
-/** 注册协议提示段（仅在 enabled=true 时注入）。 */
-function installProtocolSection(ctx, config) {
-    const text = buildProtocolText({
+/** 注册协议提示段（仅在 enabled=true 时注入）；休息模式期间改为简短通知。 */
+function installProtocolSection(ctx, config, rest) {
+    const protocolText = buildProtocolText({
         maxRounds: config.maxRounds,
         maxQuestionsPerRound: config.maxQuestionsPerRound,
         bypassKeywords: config.bypassKeywords,
@@ -41,7 +43,12 @@ function installProtocolSection(ctx, config) {
             name: PROTOCOL_SECTION_NAME,
             order: PROTOCOL_SECTION_ORDER,
             interpolate: false,
-            text,
+            text: () => {
+                const status = rest.status();
+                return status.active
+                    ? buildRestModeText({ mode: status.reason ?? 'auto', until: status.until })
+                    : protocolText;
+            },
         }), 'dsh-grill-first-plus: protocol section');
     });
 }
@@ -56,6 +63,11 @@ export function apply(ctx, rawConfig) {
     const sessions = new SessionRegistry();
     const readConfig = () => config;
     const workspaceRoot = (agent) => resolveWorkspaceRoot(ctx, agent);
+    const rest = new RestModeService({
+        config: readConfig,
+        stateFile: restStatePath(),
+        ...(ctx.logger ? { logger: ctx.logger } : {}),
+    });
     ctx.inject(['configEditor'], scoped => {
         const editor = scoped.get('configEditor');
         if (!editor || typeof editor.entries !== 'function')
@@ -66,7 +78,7 @@ export function apply(ctx, rawConfig) {
                     throw new Error('设置入口需要唯一的已激活插件实例');
                 // Settings.describe/update use the composed options.id, not a runtime entry id.
                 return entries[0].options.id;
-            }, projectScope: () => config.memoryScope, settings: createConfigurationSettings(editor, name) });
+            }, projectScope: () => config.memoryScope, settings: createConfigurationSettings(editor, name), rest });
     });
     ctx.effect(() => {
         const tools = ctx.get('tools');
@@ -82,6 +94,7 @@ export function apply(ctx, rawConfig) {
         };
         register(createGrillStartTool({
             config: readConfig,
+            isResting: () => rest.isResting(),
             gates,
             sessions,
             workspaceRoot,
@@ -90,6 +103,7 @@ export function apply(ctx, rawConfig) {
         }));
         register(createGrillConfirmTool({
             config: readConfig,
+            isResting: () => rest.isResting(),
             gates,
             sessions,
             workspaceRoot,
@@ -116,9 +130,10 @@ export function apply(ctx, rawConfig) {
         ctx.logger?.info?.('[grill-first] 插件已停用（enabled=false），不注入协议段、不挂门禁。');
         return;
     }
-    installProtocolSection(ctx, config);
+    installProtocolSection(ctx, config, rest);
     registerGate(ctx, gates, {
         mode: config.gateMode,
+        isResting: () => rest.isResting(),
         // 真实用户消息到达时分类：明确跳过词直接开门；新任务关门；追问/询问保持原状态。
         classifyMessage: (text) => {
             const judged = judgeTask({

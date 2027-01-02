@@ -16,6 +16,8 @@ import type { SessionRegistry } from './sessions.js';
 /** 工具依赖（由 index.ts 装配注入）。 */
 export interface GrillConfirmDeps {
     config: () => GrillConfig;
+    /** 休息模式：为 true 时直接放行，不弹确认卡。 */
+    isResting?: () => boolean;
     gates: GateRegistry;
     sessions: SessionRegistry;
     /** 解析当前会话的工作区根目录（项目层记忆落点）。 */

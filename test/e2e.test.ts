@@ -7,7 +7,7 @@
  * - 事件 tools/pre-execute（waterfall）与 agent/inbox/inserted
  * - ctx.get / ctx.on / ctx.effect / ctx.inject / ctx.logger
  */
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -185,7 +185,8 @@ describe('插件装载（冒烟）', () => {
     expect(host.sections[0]?.name).toBe(PROTOCOL_SECTION_NAME)
     expect(host.sections[0]?.order).toBe(PROTOCOL_SECTION_ORDER)
     expect(host.sections[0]?.interpolate).toBe(false)
-    const text = String(host.sections[0]?.text ?? '')
+    const raw = host.sections[0]?.text
+    const text = typeof raw === 'function' ? (raw as (context: unknown) => string)({}) : String(raw ?? '')
     expect(text).toContain('grill_start')
     expect(text).toContain('门禁已关闭')
     expect(text).toContain('不要先试工具')
@@ -549,5 +550,48 @@ describe('0.1.4 新增：maxRounds 真正生效（以前问多少轮都可以）
     expect(second.verdict).toBe('needs-clarification')
     expect(second.rounds_used).toBe(1)
     expect((await host.preExecute('write')).kind).toBe('deny')
+  })
+})
+
+describe('休息模式', () => {
+  it('手动休息激活时替换协议、放行门禁，grill_start 与 grill_confirm 都不阻塞', async () => {
+    await writeFile(
+      path.join(home, 'rest-state.json'),
+      JSON.stringify({ manualUntil: Date.now() + 10 * 60 * 1000 }),
+      'utf8',
+    )
+    const asked: unknown[] = []
+    const host = createHost({
+      config: {
+        gateMode: 'strict',
+        restEnabled: true,
+        restRecoverTime: '07:00',
+        memoryEnabled: false,
+      },
+      ask: async (request) => {
+        asked.push(request)
+        return CONFIRM_ANSWER
+      },
+    })
+    const raw = host.sections[0]?.text
+    const text = typeof raw === 'function' ? (raw as (context: unknown) => string)({}) : String(raw ?? '')
+    expect(text).toContain('休息模式已开启')
+    expect(text).toContain('手动')
+    expect(text).not.toContain('开工前提问协议')
+
+    host.inbox('root-1', 'user', '帮我改一下 README')
+    expect((await host.preExecute('write')).kind).toBe('allow')
+
+    const start = (await host.callTool('grill_start', { task: '帮我做个爬虫' })) as Record<string, unknown>
+    expect(start.verdict).toBe('clear')
+    expect(start.skip).toBe(true)
+    expect(start.reason).toBe('rest-mode')
+    expect(start.rest_mode).toBe(true)
+
+    const confirm = (await host.callTool('grill_confirm', { requirements: REQUIREMENTS })) as Record<string, unknown>
+    expect(confirm.confirmed).toBe(true)
+    expect(confirm.skipped).toBe(true)
+    expect(confirm.reason).toBe('rest-mode')
+    expect(asked).toHaveLength(0)
   })
 })

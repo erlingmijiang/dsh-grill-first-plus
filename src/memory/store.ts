@@ -64,9 +64,17 @@ export function emptySnapshot(): MemorySnapshot { return { global: emptyGlobal()
 export function resolveWorkspace(workspaceRoot?: string): string {
   return path.resolve(workspaceRoot?.trim() ? workspaceRoot : process.cwd())
 }
-export function globalMemoryPath(): string {
+/** 插件全局数据目录（DSH_GRILL_HOME 可覆盖；默认 ~/.dsh/grill-first）。 */
+export function grillDataDir(): string {
   const override = process.env.DSH_GRILL_HOME
-  return path.join(override?.trim() ? path.resolve(override) : path.join(homedir(), '.dsh', 'grill-first'), 'global.json')
+  return override?.trim() ? path.resolve(override) : path.join(homedir(), '.dsh', 'grill-first')
+}
+export function globalMemoryPath(): string {
+  return path.join(grillDataDir(), 'global.json')
+}
+/** 手动休息状态文件；独立于记忆文件，memoryEnabled=false 时仍生效。 */
+export function restStatePath(): string {
+  return path.join(grillDataDir(), 'rest-state.json')
 }
 export function projectMemoryPath(workspaceRoot?: string, scope: ProjectScope = 'project'): string {
   if (scope === 'global') return path.join(path.dirname(globalMemoryPath()), 'project.json')

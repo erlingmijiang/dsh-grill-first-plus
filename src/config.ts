@@ -5,6 +5,7 @@
  * 只有 `configSchema.ts`（设置界面用的 schema）才依赖宿主提供的 `@deepseek-ai/schemastery`。
  */
 import { DEFAULT_BYPASS_KEYWORDS } from './judge/heuristics.js'
+import { normalizeClockTime } from './rest/time.js'
 
 /** 门禁档位：off=不拦截、warn=只记录、strict=拦截变更类工具、ask=先弹卡片问用户。 */
 export type GateMode = 'off' | 'warn' | 'strict' | 'ask'
@@ -35,6 +36,12 @@ export interface GrillConfig {
   memoryScope: MemoryScope
   researchMode: 'off' | 'auto' | 'always'
   researchDepth: 'quick' | 'deep'
+  /** 休息模式总开关：夜间暂时停用需求澄清与门禁。 */
+  restEnabled: boolean
+  /** 自动休息的每日关闭时间（本地时间 HH:mm）。 */
+  restCloseTime: string
+  /** 恢复时间（本地时间 HH:mm）：自动与手动休息都在此后恢复。 */
+  restRecoverTime: string
 }
 
 /** 默认配置（与工作表 3.7 的默认值一致）。 */
@@ -49,6 +56,9 @@ export const DEFAULT_CONFIG: GrillConfig = {
   memoryScope: 'project',
   researchMode: 'auto',
   researchDepth: 'quick',
+  restEnabled: false,
+  restCloseTime: '23:00',
+  restRecoverTime: '07:00',
 }
 
 /** 取整并夹到 [min, max]；非法值返回 fallback。 */
@@ -101,5 +111,8 @@ export function normalizeConfig(raw: unknown): GrillConfig {
     memoryScope: pickEnum(input.memoryScope, ['project', 'global'] as const, DEFAULT_CONFIG.memoryScope),
     researchMode: pickEnum(input.researchMode, ['off', 'auto', 'always'] as const, DEFAULT_CONFIG.researchMode),
     researchDepth: pickEnum(input.researchDepth, ['quick', 'deep'] as const, DEFAULT_CONFIG.researchDepth),
+    restEnabled: pickBoolean(input.restEnabled, DEFAULT_CONFIG.restEnabled),
+    restCloseTime: normalizeClockTime(input.restCloseTime, DEFAULT_CONFIG.restCloseTime),
+    restRecoverTime: normalizeClockTime(input.restRecoverTime, DEFAULT_CONFIG.restRecoverTime),
   }
 }
